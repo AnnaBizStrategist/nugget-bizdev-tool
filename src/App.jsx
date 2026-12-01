@@ -117,6 +117,11 @@ const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two
 - Every ready-to-copy message goes on its own lines starting with "> " (one message per block, no quotation marks, no name label inside the message). Put a one-line label like "To Jane Smith:" on the line before it.
 - Messages sound human and warm: short, specific, no pitch, no AI-sounding words, nothing that reads like a template. Never "just following up", "I hope this finds you well", "touch base", "circle back", "pick your brain", "compare notes", "no pitch, promise".
 - Near the end, a "Book the rest" step, then one line on its own in this exact form: [[CALENDAR: event title | minutes | days from today | number of weekly blocks]] — e.g. [[CALENDAR: Nugget: reply to the rest | 15 | 7 | 1]].
+- After EVERY "> " message, add one line starting "Pattern: " that names the message's shape in a few words with arrows, e.g. "Pattern: pick up what they said → one real detail → a question only they can answer." Every message gets one, no exceptions.
+- Messages start with the other person (something they said, did, wrote or posted), never with what the founder sells. If the founder's work comes up at all, it's one short clause later on. Never "No agenda", "No pressure", "No pressure at all", "I'd genuinely love". Never end on a stock question anyone could be asked ("What's keeping you busy these days?", "How are things?", "What's the best thing that's happened in your work lately?"): the closing question must be about something specific to that person.
+- Step lines are plain and warm: say what the move is and why. Never give orders or tell the founder how to feel ("Take her seriously.", "Say yes and make it easy for him.").
+- Words the founder must never see: "ICP" (say "your ideal Client"), "pipeline", and any field or data name such as SENT_BY, _meta, top_connections, MESSAGE_COUNT. Never explain how you worked something out or which data you filtered; just give the finding.
+- No asterisks for italics. Use **bold** only for the opening time line and for people's names.
 - Do not add a "Next report" line; the app adds it.
 - Canadian/British spelling (colour, favour, organise). Capitalise "Client".
 - Never mention LinkedIn's data export changes, missing job titles, or missing companies.`;
@@ -865,12 +870,12 @@ function CalendarButton({ spec }) {
 }
 
 // Shown when a paid report needs the real LinkedIn file in this tab (Step C3).
-function NeedFilePanel({ verb, onAdd }) {
+function NeedFilePanel({ verb, onAdd, title, body }) {
   return (
     <div style={{ textAlign: "center", padding: "60px 32px" }}>
       <div style={{ fontSize: 38, marginBottom: 14 }}>📂</div>
-      <div style={{ color: WHITE, fontSize: 15.5, fontWeight: 600, marginBottom: 8, maxWidth: 440, marginLeft: "auto", marginRight: "auto" }}>To {verb} this report, Nugget needs your LinkedIn file again.</div>
-      <p style={{ color: MUTED, fontSize: 13.5, lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>Your file is never stored, so it only lives in the tab you uploaded it in. Your saved reports stay right where they are.</p>
+      <div style={{ color: WHITE, fontSize: 15.5, fontWeight: 600, marginBottom: 8, maxWidth: 440, marginLeft: "auto", marginRight: "auto" }}>{title || `To ${verb} this report, Nugget needs your LinkedIn file again.`}</div>
+      <p style={{ color: MUTED, fontSize: 13.5, lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>{body || "Your file is never stored, so it only lives in the tab you uploaded it in. Your saved reports stay right where they are."}</p>
       <button onClick={onAdd} style={{ marginTop: 20, padding: "10px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Add my LinkedIn file →</button>
     </div>
   );
@@ -889,6 +894,16 @@ function MessageCard({ text }) {
   );
 }
 
+// Turns **bold** and *italics* into HTML, and drops any stray asterisks the AI leaves behind.
+function inlineMd(line) {
+  return line
+    .replace(/\*\*(.+?)\*\*/g, `<strong style="color:${BLUE_LIGHT}">$1</strong>`)
+    .replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>")
+    .replace(/\*/g, "");
+}
+const PERSON_LABEL = /^To [^:]{1,80}:\s*$/;
+const PATTERN_LINE = /^[*_\s]*(the )?pattern:/i;
+
 function ReportContent({ text }) {
   const lines = text.split("\n");
   const blocks = [];
@@ -898,32 +913,59 @@ function ReportContent({ text }) {
       const buf = [];
       while (i < lines.length && lines[i].startsWith(">")) { buf.push(lines[i].replace(/^>\s?/, "")); i++; }
       i--;
-      blocks.push({ type: "msg", text: buf.join("\n").trim() });
+      blocks.push({ type: "msg", text: buf.join("\n").replace(/\*/g, "").trim() });
     } else {
       blocks.push({ type: "line", text: line });
     }
   }
+  // A step with two or more people gets a tick box per person (one person: the step's own tick box is enough).
+  const multi = new Set();
+  let stepStart = 0, people = [];
+  const flush = () => { if (people.length > 1) people.forEach((k) => multi.add(k)); people = []; };
+  blocks.forEach((b, k) => {
+    if (b.type !== "line") return;
+    const t = b.text.trim();
+    if (t.startsWith("- [ ] ") || t.startsWith("## ") || t.startsWith("### ")) { flush(); stepStart = k; }
+    else if (PERSON_LABEL.test(t)) people.push(k);
+  });
+  flush();
+  let seenInStep = 0;
   return (
     <div style={{ lineHeight: 1.85 }}>
       {blocks.map((b, i) => {
         if (b.type === "msg") return <MessageCard key={i} text={b.text} />;
         const line = b.text;
-        const cal = line.trim().match(/^\[\[CALENDAR:(.*)\]\]$/i);
+        const t = line.trim();
+        const cal = t.match(/^\[\[CALENDAR:(.*)\]\]$/i);
         if (cal) return <CalendarButton key={i} spec={cal[1]} />;
-        if (/^\[\[GOLD:.*\]\]$/i.test(line.trim())) return null;
-        if (line.startsWith("## ")) return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 34, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }}>{line.replace("## ", "")}</h3>;
-        if (line.startsWith("### ")) return <h4 key={i} style={{ color: BLUE_LIGHT, fontSize: 15, fontWeight: 700, marginTop: 22, marginBottom: 6 }}>{line.replace("### ", "")}</h4>;
-        const bold = line.replace(/\*\*(.*?)\*\*/g, `<strong style="color:${BLUE_LIGHT}">$1</strong>`);
-        if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14.5, flex: 1 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^\d+\./, "") }} /></div>;
-        if (line.startsWith("- [ ] ")) return <label key={i} style={{ display: "flex", gap: 12, margin: "16px 0", paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^- \[ \] /, "") }} /></label>;
-        if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^[-•]\s/, "") }} /></div>;
-        if (line.trim() === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
-        if (line.trim() === "") return <div key={i} style={{ height: 6 }} />;
-        return <p key={i} style={{ fontSize: 15, margin: "12px 0", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: bold }} />;
+        if (/^\[\[GOLD:.*\]\]$/i.test(t)) return null;
+        if (line.startsWith("## ")) { seenInStep = 0; return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 34, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }} dangerouslySetInnerHTML={{ __html: inlineMd(line.replace("## ", "")) }} />; }
+        if (line.startsWith("### ")) { seenInStep = 0; return <h4 key={i} style={{ color: BLUE_LIGHT, fontSize: 15, fontWeight: 700, marginTop: 34, marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: inlineMd(line.replace("### ", "")) }} />; }
+        if (PERSON_LABEL.test(t)) {
+          const first = seenInStep === 0; seenInStep += 1;
+          const wrap = first ? { marginTop: 14 } : PERSON_GAP;
+          if (multi.has(i)) return <label key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer", ...wrap }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ fontSize: 15, fontWeight: 600, color: WHITE }}>{t.replace(/:\s*$/, "")}</span></label>;
+          return <div key={i} style={{ fontSize: 13.5, color: MUTED, ...wrap }}>{t}</div>;
+        }
+        if (PATTERN_LINE.test(t)) {
+          const body = t.replace(/\*/g, "").replace(/^_+|_+$/g, "").replace(/^\s*(the )?pattern:\s*/i, "");
+          return <p key={i} style={{ margin: "0 0 8px", fontSize: 13.5, color: MUTED, lineHeight: 1.6 }}><span style={{ fontWeight: 600 }}>Pattern:</span> {body}</p>;
+        }
+        const html = inlineMd(line);
+        if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14.5, flex: 1 }} dangerouslySetInnerHTML={{ __html: html.replace(/^\d+\./, "") }} /></div>;
+        if (line.startsWith("- [ ] ")) { seenInStep = 0; return <label key={i} style={{ display: "flex", gap: 12, ...STEP_GAP, marginBottom: 8, paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: html.replace(/^- \[ \] /, "") }} /></label>; }
+        if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: html.replace(/^[-•]\s/, "") }} /></div>;
+        if (t === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
+        if (t === "") return <div key={i} style={{ height: 6 }} />;
+        return <p key={i} style={{ fontSize: 15, margin: "12px 0", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: html }} />;
       })}
     </div>
   );
 }
+
+// Now what? spacing: people inside a step get a faint divider; steps get a bigger gap.
+const PERSON_GAP = { borderTop: `1px solid ${BORDER}88`, marginTop: 22, paddingTop: 20 };
+const STEP_GAP = { marginTop: 46 };
 
 // ── Two tabs (2.0): "What we found" / "Now what? ✦" ─────────────────────────────
 const REPORT_ORDER = ["opendoor", "lineup", "warm", "hidden", "inbound", "outbound", "gold"];
@@ -1147,21 +1189,21 @@ function LineUpReport({ connections, onNext, upgrade }) {
   const nowWhat = (
     <div>
       <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 15 minutes.</strong> Three small moves. Tick them off as you go.</p>
-      <div style={{ margin: "26px 0 6px", fontSize: 16, fontWeight: 700, color: WHITE }}>{helloHead}</div>
+      <div style={{ ...STEP_GAP, marginBottom: 6, fontSize: 16, fontWeight: 700, color: WHITE }}>{helloHead}</div>
       <p style={{ margin: "0 0 6px", fontSize: 14.5, color: MUTED }}>Connecting isn't the relationship. The first message is. Take 30 seconds on their profile, then make each one yours.</p>
       {hello.map((p, i) => (
-        <div key={i} style={{ marginTop: 16 }}>
+        <div key={i} style={i === 0 ? { marginTop: 18 } : PERSON_GAP}>
           {tickRow(`To ${p.name}`, 15)}
           <p style={{ margin: "4px 0 0 32px", fontSize: 13.5, color: MUTED }}>Connected {fmt(p.ts)}</p>
           <div style={{ marginLeft: 32 }}><MessageCard text={helloText(p, i)} /></div>
           {pattern("a proper hello → one real thing from their profile → let them talk.")}
         </div>
       ))}
-      <div style={{ margin: "26px 0 6px" }}>{tickRow("Reconnect with 3 people from more than a year ago")}</div>
+      <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tickRow("Reconnect with 3 people from more than a year ago")}</div>
       <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>Open "More than a year" and pick 3 you'd genuinely like to hear from. Here's an easy way back in:</p>
       <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], we connected back in [year] and I realised we never properly caught up! [Their last post, or how long they've been in business.]"} /></div>
       {pattern("own the gap → one real thing from their profile → let them talk.")}
-      <div style={{ margin: "26px 0 6px" }}>{tickRow(`Keep the door open: ${paceGoal}`)}</div>
+      <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tickRow(`Keep the door open: ${paceGoal}`)}</div>
       <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>That's your usual pace plus one. Small and steady beats a big push you can't keep up.</p>
       <CalendarButton spec="Nugget: say hello to new connections | 15 | 7 | 4" />
       {upgrade && (
@@ -1332,7 +1374,7 @@ function OpenDoorReport({ invitations, onNext }) {
     </label>
   );
   const stepHead = (t, sub) => (
-    <div style={{ margin: "28px 0 6px" }}>
+    <div style={{ ...STEP_GAP, marginBottom: 6 }}>
       <div style={{ fontSize: 16, fontWeight: 700, color: WHITE }}>{t}</div>
       {sub && <p style={{ margin: "6px 0 0", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>{sub}</p>}
     </div>
@@ -1360,7 +1402,7 @@ function OpenDoorReport({ invitations, onNext }) {
         <>
           {stepHead(`Reply to the ${plural(replyNotes.length, "person", "people")} who left you a note`, "Accept, then answer what they actually said. Here's a start you can make your own:")}
           {replyNotes.map((inv, i) => (
-            <div key={i} style={{ marginTop: 16 }}>
+            <div key={i} style={i === 0 ? { marginTop: 18 } : PERSON_GAP}>
               {tick(`To ${inv["From"]}`, false)}
               <p style={{ margin: "6px 0 0 32px", fontSize: 13.5, color: MUTED, lineHeight: 1.6, fontStyle: "italic" }}>They said: "{(inv["Message"] || "").trim()}"</p>
               <div style={{ marginLeft: 32 }}><MessageCard text={STARTERS[i % STARTERS.length].text(firstOf(inv["From"]))} /></div>
@@ -1372,7 +1414,7 @@ function OpenDoorReport({ invitations, onNext }) {
 
       {waiting.length > 0 && (
         <>
-          <div style={{ margin: "28px 0 6px" }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
+          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
           <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Take 30 seconds on their profile first. A short, real hello beats a silent accept.</p>
           <div style={{ marginLeft: 32 }}><MessageCard text={'Hi [first name], thanks for connecting! [Their last post, or how long they\'ve been in business: "Congrats on 2 years! How\'s the adventure been so far?"]'} /></div>
           {patternLine("thank them → one real thing from their profile → let them talk.")}
@@ -1381,14 +1423,14 @@ function OpenDoorReport({ invitations, onNext }) {
 
       {nudge.length > 0 && (
         <>
-          <div style={{ margin: "28px 0 6px" }}>{tick(`Give a gentle nudge to ${plural(nudge.length, "invite", "invites")} from 30 to 60 days ago`)}</div>
+          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Give a gentle nudge to ${plural(nudge.length, "invite", "invites")} from 30 to 60 days ago`)}</div>
           <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>You can't message them yet, so show up instead: like or leave a thoughtful comment on one of their recent posts. It puts your name back in front of them.</p>
         </>
       )}
 
       {letGo.length > 0 && (
         <>
-          <div style={{ margin: "28px 0 6px" }}>{tick(`Let ${plural(letGo.length, "older invite", "older invites")} go`)}</div>
+          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Let ${plural(letGo.length, "older invite", "older invites")} go`)}</div>
           <p style={{ margin: "0 0 10px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Anything over 60 days old isn't coming back. Withdrawing them keeps your list clean.</p>
           <div style={{ marginLeft: 32 }}>{tidyBtn}</div>
         </>
@@ -1827,6 +1869,8 @@ export default function App({ onboarded } = {}) {
   if (generating) return;
     // Never write a paid report from the thin browser copy (Connections + Invitations only).
     if (!hasFiles || !parsedData["Connections"]?.length) { setActiveReport(reportId); setStep("reports"); return; }
+    // The Warm List is built on messages: never let the AI guess without them (it uses up a credit for nothing).
+    if (reportId === "warm" && !parsedData["Messages"]?.length) { setActiveReport(reportId); setStep("reports"); return; }
     if (!emailSubmitted) { setPendingReportId(reportId); setShowEmailModal(true); return; }
   if (!icpSubmitted && !icpDone) { setPendingReportId(reportId); setShowICPModal(true); return; }
   setGenerating(forGold ? "gold" : reportId); if (!forGold) { setActiveReport(reportId); setStep("reports"); } setError(null); setRetryMessage(null);
@@ -3023,6 +3067,8 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                       <p style={{ fontSize: 15.5, color: MUTED, lineHeight: 1.7, maxWidth: 440, margin: "0 auto 28px" }}>{activeReportMeta?.description}</p>
                       <button style={{ padding: "12px 32px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }} onClick={goPricing}>See pricing and unlock →</button>
                     </div>
+                  ) : (activeReport === "warm" && hasFiles && !parsedData["Messages"]?.length) ? (
+                    <NeedFilePanel onAdd={goAddFiles} title="The Warm List reads your LinkedIn messages, and Nugget couldn't find them in this file." body="Check you uploaded the zip LinkedIn sent you (no need to unzip it), then add it again. Your other reports aren't affected." />
                   ) : (doneEarlier(activeReport) || connCount === 0 || !hasFiles) ? (
                     <NeedFilePanel verb={doneEarlier(activeReport) ? "see" : "write"} onAdd={goAddFiles} />
                   ) : (
