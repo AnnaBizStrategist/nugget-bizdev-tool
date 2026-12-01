@@ -265,7 +265,7 @@ A first line: "**4 checks · X need attention · Y locked in.**"
 ## About · Needs attention (or Locked in)
 ## Skills · Needs attention (or Locked in)
 ## Experience · Needs attention (or Locked in)
-Each check: one or two lines under "**What a prospect sees:**" — no fixes here (fixes live on Now what?). About: judge only what shows before "see more". Skills: use endorsement counts as proof (e.g. "14 people endorsed you for Pricing Strategy, but it sits at number 11"). Experience: name the specific role(s).
+Each check: one or two lines under "**What a prospect sees:**" — no fixes here (fixes live on Now what?). About: judge only what shows before "see more". Skills: use endorsement counts as proof (e.g. "14 people endorsed you for Pricing Strategy, but it sits at number 11"). Take every count from _meta.endorsements_per_skill exactly; never count yourself. Experience: name the specific role(s).
 ## Words your Clients use
 "**Already showing up:**" a few terms, then "**Worth adding:**" a few terms — our best guess at what they type when they're stuck. Say this once, here only.
 Then one line: "Built from your own profile, skills and experience. We can't see your photo, banner or Featured section, so those get a quick check on the next tab."
@@ -275,12 +275,13 @@ Then one line: "Built from your own profile, skills and experience. We can't see
 **Your next 20 minutes.** Quick fixes, biggest first. Leave out any check that's Locked in, and say so in one line.
 - [ ] Swap your headline — 3 written options, each as its own "> " block. Front-load who you help and what changes for them.
 - [ ] Rewrite the opening of your About — just the lines before "see more", as one "> " block. Leave the rest for now.
-- [ ] Pin your top 3 skills — "**Move to the top:**" three skills with endorsement counts, then "**Move down:**" the ones to drop.
+- [ ] Pin your top 3 skills — "**Move to the top:**" three skills with their counts from _meta.endorsements_per_skill, then "**Move down:**" the ones to drop.
 - [ ] (Only if Experience needs attention) one named Experience change.
 - [ ] The 2-minute stranger check — open your profile on your phone in a private window. Then 4 short "- " lines: is your face clear and recent; does your banner say what you do; is your best thing pinned in Featured; does the new headline show in full.
 - [ ] Book the rest: finish your About — the full rewrite deserves more than a quick paste.
 [[CALENDAR: Finish my LinkedIn About | 30 | 7 | 1]]
-End with one quiet line: "Stuck on the headline? That's usually a positioning question, not a wording one. The free Foundation Assessment shows you where your business stands: https://typebot.co/foundation-assessment-virtual-anna-ofhqzgy"`,
+End with this exact line on its own and nothing after it: [[FA]]
+Do not add any other closing note, summary or "one note before you go" — the positioning point is made once, at the top.`,
 
   outbound: `You are a content strategist for solo founders. Generate "The Outbound Report": what this founder's posts and comments say about them when they're not in the room.
 
@@ -295,7 +296,7 @@ DATA: Shares = the founder's own posts (Date, ShareCommentary = their words; an 
 Honour their personal brand: personal posts (pets, chickens, family, hobbies) keep them memorable — always a strength, never a problem.
 
 Part 1, in this order:
-A first line: "**Signal strength: X/10 · N posts in the last 90 days (A yours, B reposts) · C comments in the last 90 days**", then one line on pace (about how often they post, and how long since the last post).
+A first line: "**Signal strength: X/10 · N posts in the last 90 days (A yours, B reposts) · C comments in the last 90 days**", then one line on pace (their usual pace and when their last post was). Take every number and time from _meta.post_stats exactly (posts_last_90_days, your_own_posts_last_90_days, reposts_last_90_days, comments_last_90_days, last_post, usual_pace). Never count posts or work out dates yourself. If posts_last_90_days is 0, say so kindly and plainly.
 ## What your posts talked about
 "**You told us:** " their own words (skip if absent). Then one "- " line per topic with a count, marking what they sell ("· what you sell") and personal posts ("· keeps you memorable"). Then one plain sentence: how many of their own posts talk about what they sell.
 ## What a potential Client sees
@@ -311,10 +312,10 @@ Then one line: "Built from your own posts and comments. LinkedIn doesn't include
 
 ## Now what?
 **Your next 30 minutes.** Write one post, make one shift, leave three good comments, and put the other two posts on your calendar.
-- [ ] Write this week's post — "**Opening line:**" one strong line in their voice, then "**Outline:**" 4 numbered points (the last one is a closing question), then "**Why this one:**" one line. NOT a full draft — the story in the middle is theirs.
+- [ ] Write this week's post — then, each on its own line: "**Opening line:**" on a line by itself, then the opening line as its own "> " block; then "**Outline:**" on a line by itself, then 4 numbered lines "1. … 2. … 3. … 4. …", one per line (the last is a closing question); then "**Why this one:** " and one sentence. NOT a full draft — the story in the middle is theirs.
 - [ ] Make the one shift — the single most important change, with one short example ("> ").
 - [ ] Leave 3 real comments — on posts by people like their ideal Client. Recipe: agree or gently push back, add one thing from your own experience, end with a question.
-- [ ] Book the rest: your next 2 posts, one a week — "**Next week:**" opening line, "**The week after:**" opening line.
+- [ ] Book the rest: your next 2 posts, one a week. Then "**Next week:**" on a line by itself and that opening line as its own "> " block; then "**The week after:**" on a line by itself and that opening line as its own "> " block.
 [[CALENDAR: Nugget: write my next post | 30 | 7 | 2]]`,
 
       gold: `You are Anna Ludwinowski, Business Foundation Strategist and founder of Nugget. Generate "The Gold Nugget": everything Nugget found, turned into one month the founder can actually follow. This is THE PLAN, not another list of people.
@@ -818,6 +819,32 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
   });
 
   meta.today = new Date().toISOString().slice(0, 10);
+  // Real counts, worked out here so the AI never has to count.
+  if (fileKeys.includes("Endorsements_Received") && parsedData["Endorsements_Received"]?.length) {
+    const per = {};
+    parsedData["Endorsements_Received"].filter((e) => (e["Endorsement Status"] || "ACCEPTED").toUpperCase() === "ACCEPTED")
+      .forEach((e) => { const k = (e["Skill Name"] || "").trim(); if (k) per[k] = (per[k] || 0) + 1; });
+    meta.endorsements_per_skill = per;
+  }
+  if (fileKeys.includes("Shares") || fileKeys.includes("Comments")) {
+    const DAYMS = 86400000, nowMs = Date.now();
+    const shares = (parsedData["Shares"] || []).map((x) => ({ ts: Date.parse(x.Date || x.date || ""), own: !!(x.ShareCommentary || "").trim() })).filter((x) => !isNaN(x.ts));
+    const comments = (parsedData["Comments"] || []).map((x) => Date.parse(x.Date || x.date || "")).filter((t) => !isNaN(t));
+    const in90 = shares.filter((x) => nowMs - x.ts <= 90 * DAYMS);
+    const lastPost = shares.reduce((m, x) => Math.max(m, x.ts), 0);
+    const firstPost = shares.reduce((m, x) => Math.min(m, x.ts), Infinity);
+    const spanWeeks = shares.length > 1 ? (lastPost - firstPost) / (7 * DAYMS) : 0;
+    const every = shares.length > 1 ? Math.max(1, Math.round(spanWeeks / (shares.length - 1))) : null;
+    meta.post_stats = {
+      posts_last_90_days: in90.length,
+      your_own_posts_last_90_days: in90.filter((x) => x.own).length,
+      reposts_last_90_days: in90.filter((x) => !x.own).length,
+      comments_last_90_days: comments.filter((t) => nowMs - t <= 90 * DAYMS).length,
+      last_post: lastPost ? agoText(lastPost) : "no posts found",
+      usual_pace: every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell",
+      total_posts_in_file: shares.length,
+    };
+  }
   const recs = parsedData["Recommendations_Received"] || [];
   if (recs.length) meta.already_wrote_you_a_recommendation = recs.map((x) => `${x["First Name"] || ""} ${x["Last Name"] || ""}`.trim()).filter(Boolean);
   if (icpData && (icpData.client || icpData.problem)) {
@@ -979,6 +1006,12 @@ function ReportContent({ text }) {
         const cal = t.match(/^\[\[CALENDAR:(.*)\]\]$/i);
         if (cal) return <CalendarButton key={i} spec={cal[1]} />;
         if (/^\[\[GOLD:.*\]\]$/i.test(t)) return null;
+        if (/^\[\[FA\]\]$/i.test(t) || t.includes("typebot.co/foundation-assessment")) return (
+          <div key={i} className="no-print" style={{ marginTop: 34, border: `1px dashed ${BORDER}`, borderRadius: 12, padding: "18px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
+            <span style={{ fontSize: 14.5, color: MUTED, lineHeight: 1.6, flex: "1 1 260px" }}>Stuck on the headline? That's usually a positioning question, not a wording one. The free Foundation Assessment shows you where your business stands.</span>
+            <a href="https://typebot.co/foundation-assessment-virtual-anna-ofhqzgy" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 42, padding: "0 16px", border: `1px solid ${BLUE_BRIGHT}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Show me my scorecard ↗</a>
+          </div>
+        );
         if (line.startsWith("## ")) { seenInStep = 0; return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 34, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }} dangerouslySetInnerHTML={{ __html: inlineMd(line.replace("## ", "")) }} />; }
         if (line.startsWith("### ")) { seenInStep = 0; return <h4 key={i} style={{ color: BLUE_LIGHT, fontSize: 15, fontWeight: 700, marginTop: 34, marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: inlineMd(line.replace("### ", "")) }} />; }
         if (PERSON_LABEL.test(t)) {
