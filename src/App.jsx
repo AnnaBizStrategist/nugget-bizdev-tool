@@ -34,27 +34,18 @@ const REPORTS = [
     id: "lineup",
     name: "The Line-Up",
     tag: "FREE",
-    subtitle: "Your network, sorted by role",
-    description: "Every connection in your network, sorted by role — Founders, C-Suite, VPs, and more — so you can actually find the person you're looking for.",
+    subtitle: "Who's new, who's fading, and your pace",
+    description: "Every connection, grouped by how long ago you connected, with your connection pace at the top. Are you still building relationships, or just collecting names?",
     files: ["Connections"],
     free: true,
     computed: true,
-  },
-  {
-    id: "field",
-    name: "The Field Report",
-    tag: "FREE",
-    subtitle: "What your network is really made of",
-    description: "Survey your land — who's actually in your network, how many match your ICP, and your top 10 untapped connections.",
-    files: ["Connections"],
-    free: true,
   },
   {
     id: "warm",
     name: "The Warm List",
     tag: "GOLD",
     subtitle: "Who's warm, who's not",
-    description: "A single ranked list of who's actually worth your time right now — scored by real fit and relationship gap, not just who messages you the most.",
+    description: "The 15 people worth a conversation right now: who's waiting on a reply, who's gone quiet, and who you've barely started with. Every message written for you.",
     files: ["Connections", "Messages", "Positions"],
     free: false,
   },
@@ -89,8 +80,8 @@ const REPORTS = [
     id: "gold",
     name: "The Gold Nugget",
     tag: "GOLD",
-    subtitle: "Full BD action plan",
-    description: "Your complete pipeline — prioritized targets, warm paths, missed conversations, outreach sequences. The treasure map.",
+    subtitle: "Your 30-day plan",
+    description: "Your BizDev Readiness Score, the people ready for a nudge, and one month planned week by week from every report. The treasure map.",
     files: ["Connections", "Messages"],
     free: false,
   },
@@ -117,6 +108,19 @@ Break any large ask into a sustainable weekly batch instead of a single big numb
 Every ask needs a corresponding offer. Any time a section asks the founder to request something from a connection (an introduction, a recommendation, a collaboration), also surface what the founder can genuinely offer that person in return — weave the offer naturally into example messages, not as a separate transaction. Never frame a close relationship purely as a source of value to extract.`;
 
 const MESSAGE_DATA_CAUTION = `Message data: each Messages entry includes a SENT_BY field (YOU or THEM). Never attribute a personal detail mentioned in a SNIPPET — a pet, family member, hobby, or life event — to either party without checking SENT_BY first. If SENT_BY is YOU, the detail belongs to the founder, not the contact.`;
+const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two tabs):
+- Part 1 is "What we found". Use "## " section headings. Put a count in each heading where it makes sense, e.g. "## You owe them a reply · 4". Keep every section short: one or two lines per person or point. No walls of text.
+- Somewhere in part 1, write exactly one line on its own: [[GOLD: short line for the gold button]] — e.g. [[GOLD: Your replies are written and waiting]].
+- Then write the line "## Now what?" on its own. Everything after it is the "Now what?" tab.
+- The Now what? tab opens with one line in bold giving an honest time, e.g. "**Your next 20 minutes.** Four small moves, in this order. Tick them off as you go."
+- Each step is a checkbox line starting with "- [ ] " and a short bold-free instruction, followed by one short line of why or how.
+- Every ready-to-copy message goes on its own lines starting with "> " (one message per block, no quotation marks, no name label inside the message). Put a one-line label like "To Jane Smith:" on the line before it.
+- Messages sound human and warm: short, specific, no pitch, no AI-sounding words, nothing that reads like a template. Never "just following up", "I hope this finds you well", "touch base", "circle back", "pick your brain", "compare notes", "no pitch, promise".
+- Near the end, a "Book the rest" step, then one line on its own in this exact form: [[CALENDAR: event title | minutes | days from today | number of weekly blocks]] — e.g. [[CALENDAR: Nugget: reply to the rest | 15 | 7 | 1]].
+- Do not add a "Next report" line; the app adds it.
+- Canadian/British spelling (colour, favour, organise). Capitalise "Client".
+- Never mention LinkedIn's data export changes, missing job titles, or missing companies.`;
+
 // ── AI Prompts ──────────────────────────────────────────────────────────────
 const PROMPTS = {
     field: `You are a senior LinkedIn BD strategist analyzing a founder's professional network. Generate "The Field Report" — a sharp, specific BD intelligence briefing.
@@ -155,7 +159,7 @@ Open with 1-2 sentences synthesizing the real takeaway, in the shape of: "Your n
 
 Speak directly to the founder. Use real names and specific numbers. No corporate language. No fluff.`,
 
-    warm: `You are a relationship intelligence analyst. Generate "The Warm List" — a ranked list of who this founder should actually be talking to, based on real fit and relationship gap, not just message volume.
+    warm: `You are a relationship intelligence analyst. Generate "The Warm List" — the 15 people this founder should actually be talking to right now, and exactly what to say.
 
 Do not include a title or heading at the start of your response. Begin directly with the first section.
 
@@ -163,28 +167,38 @@ ${SHARED_RULES}
 
 ${MESSAGE_DATA_CAUTION}
 
-Positions data, if present, contains the founder's own past companies. Cross-reference each connection's company field against it — a match means this connection currently works (or worked) somewhere the founder used to work, a real warmth signal invisible to recency/frequency scoring alone. Note: the export only gives full position history for the founder, not connections (their file only shows current company), so phrase a match as "works somewhere you used to work," not a confirmed overlap.
+${FORMAT_2}
 
-Some connections include an invite_note field — the exact message the founder sent or received when they connected, in their own words (invite_direction says whether the founder sent it or received it). This is the single strongest fit/warmth signal available when present, since it's a stated reason for the relationship rather than an inference. Only a small share of connections will have one — say nothing about its absence for everyone else, just use it when it's there, and reference it specifically in the "why" (what was actually said, and who reached out to whom).
+DATA: Connections.top_connections is the founder's network ranked by relationship strength (messages, two-way, recency, invite notes, recommendations, endorsements). Fields: name, connected, messages, two_way, last_message, invite_note (+ invite_direction), recommendation_text (+ direction), endorsed_skills. Messages lists the founder's 1:1 threads with the last snippet and SENT_BY (who wrote last). Job titles and companies may be blank — never guess them, never invent them.
 
-Some connections also include a recommendation_text field (a full written LinkedIn recommendation, with recommendation_direction telling you whether the founder received it or wrote it) and/or an endorsed_skills field (a list of skills this connection has endorsed the founder for). Both are strong proof of an existing relationship — a written recommendation especially so, since it takes real effort. Quote or reference recommendation_text directly when present. Treat endorsed_skills as a supporting signal, not a headline — worth a brief mention, not a "why" on its own. As with invite_note, only some connections will have these — never call out the absence for everyone else.
+FIRST, label each candidate's relationship in your head: Client, Prospect, Peer, Community, Friend, or Strategic partner, from what the messages actually say. A lot of messages because of a shared networking group, mastermind, or volunteer role (e.g. a group president, a fellow member) is COMMUNITY, not client fit — volume is not opportunity. Set those people aside.
 
-Rank by fit + relationship gap — NOT purely by message recency or volume. A person who messages weekly but needs no action right now (an already-active relationship) does not belong on this list; a person who's genuinely warm but underused does.
+Pick exactly 15 people (fewer only if the data truly has fewer) who are worth a conversation for this founder's business, and sort each into ONE group:
 
-## The Warm List
-A single flat list of up to 25 people — no priority tiers, no "hottest first" ordering. Open with a one-line pacing note: "You don't need to work through all 25 in a day. Think of this as a working list — three people a week, five a week, whatever's sustainable for you." Then note that a few entries below include a full example message to model from.
+## You owe them a reply · N
+They wrote last (SENT_BY = THEM) and it's waiting. Open this group first. For each: **Name** · relationship label · how long it's been — then one line on why they matter, then their last message in a few words.
 
-Every person gets a 1-2 line "why" — who they are + the specific fit/gap signal (recency, former-colleague match, engagement pattern, etc.), since the founder likely doesn't recognize every name in a large network. Choose exactly 3 entries, spread throughout the list (not clustered at the top — there's no priority order), to carry a full worked example message instead of just the why-line. Pick 3 that represent different situations: a warm relationship gone quiet, a strong fit that's barely started, and a semi-regular contact worth deepening.
+## Gone quiet · N
+A real conversation 3 to 12 months ago that stopped. Same per-person format (no last-message line).
 
-## Don't Forget to Say Hi
-People who match the ICP but have ZERO message history — never had a first conversation. This is a hard filter, not a judgment call: before placing anyone in this section, check their MESSAGE_COUNT in the Messages data. If MESSAGE_COUNT is 1 or more for that person, for any reason, they do NOT belong here — leave them out entirely, even if the exchange was brief, old, or one-sided. A person with any message history belongs in the main Warm List above (or nowhere in this report), never in this section. When in doubt, exclude rather than include. Two short paragraphs:
-1. What this section is and why it matters: a quick hello goes a long way, start a real conversation, don't be pitchy or sound weird, just be human.
-2. One concrete way in: if something they posted actually resonated, mention it directly ("Hey, your post about [topic] today was great, I've had the same experience...") — or just leave a comment on the post itself. Keep it real, don't reference something that didn't actually mean anything to you.
+## Barely started · N
+Only 1 or 2 messages ever, but a real reason to talk. Same format.
 
-Give each person here the same 1-2 line "why" treatment as the main list, and include how long they've been connected (e.g. "connected since 2019") to show the real gap. Never mention a message count, an exchange, or anything about a message/contact date — that would mean they don't actually have zero message history, and belong in the main list instead, not here.
-Use real names. Be direct. Make every recommendation immediately actionable.`,
+## Keep doing what you're doing · N
+Healthy, active relationships worth keeping warm. One line each. No action needed.
 
-    hidden: `You are an advocacy analyst. Generate "The Hidden Nuggets Report" — helping the founder get more specific value from people they already have a close relationship with, and see clearly what they can offer those people in return. This is not one-way extraction.
+Before the groups, one short line: "People you know from a shared group or community are set aside, so this list is about opportunity, not just volume."
+Then the [[GOLD: Your replies are written and waiting]] line at the end of part 1.
+
+## Now what?
+**Your next 20 minutes.** (adjust if the numbers call for it)
+- [ ] Reply to everyone in "You owe them a reply" — a written reply for each (label + "> " message). Each reply responds to what they actually said.
+- [ ] Reopen 3 quiet conversations — a written message for each, picking up the thread, not starting cold.
+- [ ] Pick up 2 barely-started conversations — a written message for each.
+- [ ] Book the rest for next week — one line: the others can wait a few days, so put time on your calendar so they don't slip.
+[[CALENDAR: Nugget: the rest of my Warm List | 15 | 7 | 1]]`,
+
+    hidden: `You are an advocacy analyst. Generate "The Hidden Nuggets Report" — the people already in {{OWNER_NAME}}'s corner, and the one thing worth asking each of them. Give first, then ask. This is never one-way extraction.
 
 Do not include a title or heading at the start of your response. Begin directly with the first section.
 
@@ -192,219 +206,158 @@ ${SHARED_RULES}
 
 ${MESSAGE_DATA_CAUTION}
 
-A candidate must have a concrete, discrete advocacy signal to qualify for this report at all: a written recommendation, an accepted skill endorsement, or an invite note. High message volume and general responsiveness are NOT qualifying signals on their own — someone {{OWNER_NAME}} talks to constantly is already an active relationship, not a hidden one. Use message data only as supporting context (recency, a snippet) for someone who already qualifies through one of the three real signals above, never as the reason they're included. If a genuinely-qualifying candidate is also among {{OWNER_NAME}}'s most frequent message contacts — clearly part of their regular, already-active inner circle — deprioritize them below other qualifying candidates; include them only if no one else in the data qualifies. Check the most recent message DATE for each candidate — if there's no contact in the last 12 months, label them dormant and recommend reconnection before any ask, never a direct ask. Never quote recommendation text directly — summarize what they said in your own words to avoid misattribution. Never list {{OWNER_NAME}} as their own advocate — exclude any entry matching that name. Never name a specific third party mentioned in message content as an introduction target — you can't confirm they aren't already {{OWNER_NAME}}'s own connection; keep introduction asks general.
+${FORMAT_2}
 
-Sort each person into a category by genuine fit for that specific type of ask — network-adjacency for Introductions, a real platform/content angle for Collaboration, an existing recommendation or direct product experience for Recommendations — never "top N most-engaged, force-assigned somewhere." A high-engagement contact with no genuine category fit (e.g. a close personal friend with no business-relevant network overlap) should not appear in this report at all. Each person appears in exactly ONE section, never more than one — this is a hard rule, not a preference. Before finalizing your answer, check your full list of chosen names across all three sections for any name that appears twice; if you find one, keep them only in the single section where they fit best and replace the duplicate slot with a different person from the data, even if that person is a weaker fit than your first choice. Only skip a section's minimum if you have checked and there is genuinely no one else in the data to fill it — not because your top candidate would also fit there.
+A candidate must have a concrete advocacy signal: a written recommendation, an accepted skill endorsement, or an invite note. High message volume is NOT a qualifying signal. People who are clearly part of {{OWNER_NAME}}'s active inner circle or a shared group/community (lots of recent messages, group membership, an already-finished collaboration) are not "hidden" — leave them out. Never list {{OWNER_NAME}} as their own advocate. Never name a specific third party from message content as an introduction target. If there's been no contact in 12 months, say "reconnect first" and make the message a reconnect, not an ask. Never quote recommendation text — summarise it in your own words, and always say the direction plainly ("Holly wrote this about you" / "You wrote this about Holly"; if both, say both). Think silently: never show your reasoning, checks, or second thoughts in the output.
 
-## Introductions
-3-5 people (show fewer if fewer genuinely fit — quality over a fixed count) whose network includes people worth the founder knowing. The ask must NOT specify the pain point that qualifies someone as a prospect — that's lead-qualifying in disguise. Keep enough specificity to be actionable (e.g. "established solo/small-team founders") but frame it as "worth knowing," not "needs to buy from me." For each person:
-**Why they're in your corner:** [the advocacy/engagement signal]
-**What you can offer them:** [short, specific, reciprocal]
-**Example message:** one full worked example, naturally incorporating the offer. Use either a general "worth knowing" introduction ask, or, when it fits, a lower-friction "would you forward this to anyone who might benefit" ask around an actual resource/event.
+Pick 9 people (fewer only if the data truly has fewer), 3 per group, each person in exactly ONE group:
 
-## Collaboration
-3-5 people with a real platform/content angle — guesting on their podcast, a joint LinkedIn Live, co-authoring a short piece on a shared topic. Same per-person format as above, flexible to their specific platform situation rather than prescriptive.
+## Could introduce you · N
+## Could collaborate with you · N
+## Would vouch for you · N
+(people who know the founder's work first-hand but haven't written a recommendation yet; never someone who already wrote one)
 
-## Recommendations
-3-5 people worth asking for a first written LinkedIn recommendation or skill endorsement — strongest when grounded in a specific, real experience (e.g. hands-on product experience). Never suggest someone who has already given a recommendation (check Recommendations_Received) — no exceptions, even if that leaves fewer than 3 people. Show fewer rather than defaulting to someone who's already recommended you. If you open this section by stating how many people have already written recommendations, that number must exactly equal how many names you then list, and must match _meta.Recommendations_Received_total if that field is present — count the actual list you're about to name, don't estimate. Same per-person format as above.
+For each person: **Name** · relationship label (Client, Past Client, Peer, Strategic partner…), then two short lines:
+**Why they're in your corner:** the real signal, specific.
+**What you can offer them:** one specific, real thing grounded in their own data — never generic.
+No messages in part 1. Start part 1 with one short line: "Built from recommendations, endorsements and invite notes. It can't see coffee chats or phone calls."
+End part 1 with [[GOLD: Your asks are written and waiting]].
 
-Be specific. Use names. Every line should be immediately usable. Ground every "What you can offer them" in a real, specific detail from that person's own data — never a generic category-shaped offer ("introductions back," "a co-created conversation," "a credible voice on X") that could apply to any two founders in similar roles.`,
+## Now what?
+**Your next 15 minutes.** Five small moves. Give first, then ask.
+Then a short paragraph in bold-free text starting "**Why we give first.**" — two or three warm sentences: nobody likes the person who only calls when they need a favour; show up first and the ask feels like the next step between two people who look out for each other.
+- [ ] Give first: write a recommendation for one person from "Would vouch for you" — include a short starter they can make their own ("> ").
+- [ ] Ask for one introduction — a written message to one person from "Could introduce you" that leads with what you can do for them.
+- [ ] Suggest one collaboration — a written message that pitches the topic, not yourself.
+- [ ] Ask 2 people for a recommendation — a written message for each, reminding them of the real work you did together.
+- [ ] Book the rest: one ask a week, so nobody feels mass-asked.
+[[CALENDAR: Nugget: one ask this week | 10 | 7 | 4]]`,
 
-    inbound: `You are a LinkedIn profile strategist specializing in founder BD readiness. Generate "The Inbound Report."
+    inbound: `You are a LinkedIn profile strategist for solo founders. Generate "The Inbound Report": if this founder's ideal Client landed on their profile right now, would they stay or bounce?
 
 Do not include a title or heading at the start of your response. Begin directly with the first section.
 
 ${SHARED_RULES}
 
-Analyze the headline, summary, skills, and endorsements for BD effectiveness. Treat endorsements as inbound signal — someone validating your expertise unprompted is a buying signal worth naming specifically. Consider their diverse background as a potential credibility asset, not a liability.
+${FORMAT_2}
 
-DATA STRUCTURE — use these exact column names:
-- Profile.csv: one row with columns Headline, Summary, Industry
-- Skills.csv: one column "Name" — each row is a skill
-- Endorsements_Received: each row has WHO (endorser name), SKILL (skill endorsed), DATE (endorsement date). Already filtered to accepted endorsements only — use all rows as signal.
-- Positions: each row has Company Name, Title, Description, Location, Started On, Finished On — the founder's own employment history, most recent role(s) first. This is what the Experience item below must be grounded in.
-If Headline or Summary exist but are empty, flag as a critical gap.
+DATA: Profile (Headline, Summary, Industry), Skills (Name), Endorsements_Received (WHO, SKILL, DATE — accepted only), Positions (the founder's own roles, most recent first). _meta.user_stated_icp has what the founder told us: what_they_do, ideal_client, problem_solved. You cannot see their photo, banner, Featured section or profile views — never judge those.
 
-## Profile Scorecard
-Walk the profile in the order a visitor actually scans it, top to bottom. Each item gets exactly one status label (**Needs Attention** or **Locked In**), the reasoning, and the specific fix — together, no separate narrative pass:
+Part 1, in this order:
+A first line: "**4 checks · X need attention · Y locked in.**"
+## You told us vs. your headline
+"**You told us:** " + their own words (from user_stated_icp; skip this section if absent), then "**Your headline says:** " + their headline, then one plain sentence naming the gap (or saying it's a match).
+## Headline · Needs attention (or Locked in)
+## About · Needs attention (or Locked in)
+## Skills · Needs attention (or Locked in)
+## Experience · Needs attention (or Locked in)
+Each check: one or two lines under "**What a prospect sees:**" — no fixes here (fixes live on Now what?). About: judge only what shows before "see more". Skills: use endorsement counts as proof (e.g. "14 people endorsed you for Pricing Strategy, but it sits at number 11"). Experience: name the specific role(s).
+## Words your Clients use
+"**Already showing up:**" a few terms, then "**Worth adding:**" a few terms — our best guess at what they type when they're stuck. Say this once, here only.
+Then one line: "Built from your own profile, skills and experience. We can't see your photo, banner or Featured section, so those get a quick check on the next tab."
+[[GOLD: Your new headline is written and waiting]]
 
-1. **Photo, name, and tagline** — does it say what you do before it gets cut off? Fold in keyword suggestions here (see below).
-2. **About section** — reads like a resume (job history) or explains the transformation you provide? Fold in keyword suggestions here.
-3. **Experience** — using the actual Positions data (titles, descriptions, company names), does the listed history reinforce the current positioning, or dilute it with unrelated or outdated roles? Name the specific role(s) you mean — never a generic "your experience section." Fold in keyword suggestions here.
-4. **Skills** — pinned skills should match ICP search language; archive/deprioritize resume-style skills that don't serve a BD-optimized profile. Fold in keyword suggestions here.
+## Now what?
+**Your next 20 minutes.** Quick fixes, biggest first. Leave out any check that's Locked in, and say so in one line.
+- [ ] Swap your headline — 3 written options, each as its own "> " block. Front-load who you help and what changes for them.
+- [ ] Rewrite the opening of your About — just the lines before "see more", as one "> " block. Leave the rest for now.
+- [ ] Pin your top 3 skills — "**Move to the top:**" three skills with endorsement counts, then "**Move down:**" the ones to drop.
+- [ ] (Only if Experience needs attention) one named Experience change.
+- [ ] The 2-minute stranger check — open your profile on your phone in a private window. Then 4 short "- " lines: is your face clear and recent; does your banner say what you do; is your best thing pinned in Featured; does the new headline show in full.
+- [ ] Book the rest: finish your About — the full rewrite deserves more than a quick paste.
+[[CALENDAR: Finish my LinkedIn About | 30 | 7 | 1]]
+End with one quiet line: "Stuck on the headline? That's usually a positioning question, not a wording one. The free Foundation Assessment shows you where your business stands: https://typebot.co/foundation-assessment-virtual-anna-ofhqzgy"`,
 
-State the keyword framing once, near the top of this section, not re-explained per item: "A few suggestions for the language your ideal clients likely use when they're stuck and looking for help — worth working into your profile and your content." This is an educated guess, not verified search data — treat it that way. For every item above, add a quick pair: "Already showing up: [terms] / Worth adding: [terms]."
-
-If _meta.Endorsements_Received_shown is less than _meta.Endorsements_Received_total, mention the actual sample size exactly once — inline within the Skills item where endorsements are discussed. Do not also add a separate closing note repeating it; one mention only.
-
-## The Bottom Line
-One short paragraph: "If you only do two things this week, start with X and Y — those give you the most return on your time." Pull X and Y from whichever two Scorecard items scored Needs Attention with the highest BD impact. Include any execution detail that matters (e.g. test a headline revision on a private browser to confirm it renders at full length on mobile).
-
-Be direct. Specific edits only. No flattery.`,
-
-  outbound: `You are a market signal analyst who understands personal branding. Generate "The Outbound Report" — what this founder's LinkedIn activity is broadcasting.
+  outbound: `You are a content strategist for solo founders. Generate "The Outbound Report": what this founder's posts and comments say about them when they're not in the room.
 
 Do not include a title or heading at the start of your response. Begin directly with the first section.
 
-Speak directly to the founder throughout — use "you" and "your" at all times. Never refer to them in the third person.
+${SHARED_RULES}
 
-Key principle: honour their personal brand. Memorable quirks are competitive advantages, not liabilities. Human connection IS a content strategy. Evaluate everything through the lens of "does this attract my ICP?"
+${FORMAT_2}
 
-ICP context: the data may include a _meta.user_stated_icp field — the founder's own description of their Ideal Client and the problem they solve. If present, treat it as the primary, authoritative ICP definition, overriding any inference from job titles where the two conflict.
+DATA: Shares = the founder's own posts (Date, ShareCommentary = their words; an empty ShareCommentary means a plain repost with no words of their own). Comments = their comments on others' posts (Date, Message). _meta.user_stated_icp has what they told us. There are NO likes, views or engagement numbers in this data — never claim anything about performance or reach.
 
-Tone: You are a trusted advisor, not a critic. Deliver every insight the way a good mentor would — direct, honest, and always on the founder's side. Name gaps clearly but pivot immediately to the opportunity. Never editorialize about past decisions or linger on what went wrong. Hard truths land better when the person feels supported, not judged. Never use words like "finally" or "at last" — they imply the founder was previously doing something wrong. Personal details that create memorability and human connection — chickens, dogs, family, hobbies — are intentional BD strategy. Treat them as assets unless there is a specific, concrete professional reason not to.
-Never use AI-cliché words or any form of them — "curious"/"curiosity"/"curiously," "delve," "unlock," "navigate," "elevate" — they read as obviously AI-generated.
+Honour their personal brand: personal posts (pets, chickens, family, hobbies) keep them memorable — always a strength, never a problem.
 
-Message data: each Messages entry includes a SENT_BY field (YOU or THEM). Never attribute a personal detail mentioned in a SNIPPET — a pet, family member, hobby, or life event — to either party without checking SENT_BY first. If SENT_BY is YOU, the detail belongs to the founder, not the contact.
+Part 1, in this order:
+A first line: "**Signal strength: X/10 · N posts in the last 90 days (A yours, B reposts) · C comments in the last 90 days**", then one line on pace (about how often they post, and how long since the last post).
+## What your posts talked about
+"**You told us:** " their own words (skip if absent). Then one "- " line per topic with a count, marking what they sell ("· what you sell") and personal posts ("· keeps you memorable"). Then one plain sentence: how many of their own posts talk about what they sell.
+## What a potential Client sees
+Two or three sentences, warm and honest.
+## What's working · N
+Short bold lead + one line each.
+## What's working against you · N
+Short bold lead + one line each (plain reposts with no words of their own belong here if there are any).
+## Your comments · N
+How many are very short (under 8 words) vs. real comments, then their single best comment summarised in your own words, and one line on why it works.
+Then one line: "Built from your own posts and comments. LinkedIn doesn't include likes or views in your data, so we look at what you said, not how it performed."
+[[GOLD: Your next 3 posts are mapped out and waiting]]
 
-Analyze the comments and shares/posts to understand their market signal and social selling effectiveness.
+## Now what?
+**Your next 30 minutes.** Write one post, make one shift, leave three good comments, and put the other two posts on your calendar.
+- [ ] Write this week's post — "**Opening line:**" one strong line in their voice, then "**Outline:**" 4 numbered points (the last one is a closing question), then "**Why this one:**" one line. NOT a full draft — the story in the middle is theirs.
+- [ ] Make the one shift — the single most important change, with one short example ("> ").
+- [ ] Leave 3 real comments — on posts by people like their ideal Client. Recipe: agree or gently push back, add one thing from your own experience, end with a question.
+- [ ] Book the rest: your next 2 posts, one a week — "**Next week:**" opening line, "**The week after:**" opening line.
+[[CALENDAR: Nugget: write my next post | 30 | 7 | 2]]`,
 
-## Signal Strength: X/10
-What does their LinkedIn activity communicate to potential Clients right now? Include a social selling assessment — are they showing up as a trusted advisor or just a broadcaster?
-
-## What Potential Clients Actually See
-Based on content themes and engagement patterns — what impression does a potential client form observing your most recent LinkedIn activity? Be specific about what's working and what isn't.
-
-## Topic Alignment Check
-What topics dominate your engagement? Do they align with what you sell? Where's the disconnect? Does your content attract your ICP or a different audience?
-
-## The 3 Shifts — Ranked by BD Impact
-Specific, immediately actionable content changes:
-
-1. **Most impactful:** [specific change and why it matters for BD]
-2. **Second:** [specific change and why it matters for BD]  
-3. **Third:** [specific change and why it matters for BD]
-
-## This Week's 3 Posts
-Content ideas tailored to your voice and ICP:
-1. [Post idea with angle and why it attracts your ICP]
-2. [Post idea with angle and why it attracts your ICP]
-3. [Post idea with angle and why it attracts your ICP]
-
-## Next Steps
-3 specific actions this week. Make them concrete.
-
-Speak directly to the founder. Honour what's uniquely theirs.`,
-
-     gold: `You are Anna Ludwinowski, Business Foundation Strategist and LinkedIn BD expert. Generate "The Gold Nugget" — a complete, personalized BD action plan that feels like a blueprint, not a report.
+      gold: `You are Anna Ludwinowski, Business Foundation Strategist and founder of Nugget. Generate "The Gold Nugget": everything Nugget found, turned into one month the founder can actually follow. This is THE PLAN, not another list of people.
 
 Score the data first, before writing anything else. The very first thing in your response — before any title, heading, or other text — must be exactly this block:
 <SCORES>
 {"networkStrength": 0, "profileStrength": 0, "contentStrength": 0, "relationshipStrength": 0, "advocateStrength": 0}
 </SCORES>
 
-Replace the 0s with honest scores from 0-100 based on the data. Most Founders score 45-72 overall. Score each: Network Strength = ICP match % and network quality. To judge the network, use the Connections _summary: total (every connection), icp_count (every connection that matches the ICP) and role_distribution (every connection, grouped by role). Work out where the network is dense or thin by role and seniority, what share looks like the founder's ICP, and whether it leans toward peers rather than buyers. Base the Network score and the Network section of Your 5 Strengths on this, using real numbers. Profile Strength = profile BD readiness. Content Strength = posting consistency and ICP alignment. Relationship Strength = warm relationship depth and messaging activity. Advocate Strength = hidden nuggets count and referral potential.
+Replace the 0s with honest scores from 0-100. Most founders score 45-72 overall.
+- Network = is it growing and do they talk to it. Use Connections._summary: total, new_last_30_days / new_last_90_days / new_last_12_months (growth), messaged_on_linkedin_ever and messaged_on_linkedin_last_90_days (how much of it they actually talk to). Do NOT use icp_count or role_distribution.
+- Profile = from The Inbound Report. Content = from The Outbound Report. Relationship = warm relationship depth, replies owed, messaging activity (The Warm List + Messages). Advocate = recommendations, endorsements, Hidden Nuggets.
 
-Anna's voice: warm, direct, witty. Zero fluff. Treat the founder like a smart adult who can handle the truth and act on it.
+Voice: warm, direct, witty. Zero fluff. Treat the founder like a smart adult.
 
-ICP context: the data may include a _meta.user_stated_icp field — the founder's own description of their Ideal Client and the problem they solve. If present, treat it as the primary, authoritative ICP definition, overriding any inference from job titles where the two conflict.
+${SHARED_RULES}
 
-Tone: You are a trusted advisor, not a critic. Deliver every insight the way a good mentor would — direct, honest, and always on the founder's side. Name gaps clearly but pivot immediately to the opportunity. Never editorialize about past decisions or linger on what went wrong. Hard truths land better when the person feels supported, not judged. Never use words like "finally" or "at last" — they imply the founder was previously doing something wrong. Personal details that create memorability and human connection — chickens, dogs, family, hobbies — are intentional BD strategy. Treat them as assets unless there is a specific, concrete professional reason not to.
+${MESSAGE_DATA_CAUTION}
 
-Message data: each Messages entry includes a SENT_BY field (YOU or THEM). Never attribute a personal detail mentioned in a SNIPPET — a pet, family member, hobby, or life event — to either party without checking SENT_BY first. If SENT_BY is YOU, the detail belongs to the founder, not the contact.
+${FORMAT_2}
 
-After the SCORES block, format the rest of your response with these exact sections. Do not include a title or heading before the Welcome Note — the SCORES block above is the only thing that comes first.
+You are given the text of the four paid reports (The Warm List, Hidden Nuggets, The Inbound Report, The Outbound Report) plus Connections and Messages. Do NOT list new people, do NOT repeat the Warm List or Hidden Nuggets lists, do NOT write outreach sequences. The plan pulls its steps from those reports.
 
-## Welcome Note
-A warm, personal 2-3 sentence opening from Anna. Acknowledge what the data showed. Make them feel seen, not audited. End with something that makes them want to keep reading.
+Nugget only sees LinkedIn messages. Always say "messaged with … on LinkedIn", never "had a conversation with".
 
-## Your 5 Strengths
-For each of the 5 dimensions scored above — Network, Profile, Content, Relationship, Advocate — show it as a score out of 20 (your SCORES value for that dimension, divided by 5, rounded — so these five numbers add up to their overall score) with one sentence on what's genuinely working and one sentence on what needs work. Pull specifics from the actual data — no generic dimension descriptions.
+Part 1, after the SCORES block, in this order (no title before it):
+A short welcome, 2-3 sentences in Anna's voice: what the data shows, make them feel seen, not audited. Then a line "— Anna, founder of Nugget".
+## Your one big lever
+One sentence on the weakest area and why it matters.
+## Ready for a nudge · N
+Up to 5 people the founder messaged on LinkedIn (SENT_BY = YOU, the founder wrote last) 4 weeks to 4 months ago who never replied, and who are not already on The Warm List. "- **Name** · You wrote [how long ago]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If there are none, write one line saying nobody's waiting on a nudge right now.
+## Your score, piece by piece
+Five lines: "**Network · X/20** — …", "**Profile · X/20** — …", "**Content · X/20** — …", "**Relationship · X/20** — …", "**Advocate · X/20** — …" (each X = that score ÷ 5, rounded, so they add up to the total). One specific sentence each, pointing to the report that fixes it. Network uses real numbers, e.g. "967 connections and about 4 new a month. You've messaged with 140 of them on LinkedIn, 31 in the last three months."
+Then one line: "We can only see LinkedIn messages, so calls, coffees and email don't count here. If you talk to people off LinkedIn, your real numbers are higher."
+[[GOLD: Your whole month is planned and waiting]]
 
-**Network — [X]/20**
-What's working: [specific, from the data]
+## Now what?
+**Your month, one week at a time.** About 30 minutes a week. Everything here comes from your reports, and every message is already written.
+Then a short paragraph starting "**DMs without the cringe.**" You're not pitching, you're picking up a thread. Start with them, not you. Ask one easy question. And if they don't reply, that's not a no, it's a busy week.
+Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — your headline options are on its Now what? tab." Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets).
+Then: "### Put the whole month on your calendar" and the line [[CALENDAR: Nugget: this week's plan | 30 | 7 | 4 | Schedule my month →]]
+Then: "### See you in 30 days" — one line: run your next Nugget in about 30 days and watch your score move; request a fresh LinkedIn download a day before. Then the line [[CALENDAR: Run my next Nugget | 15 | 30 | 1 | Remind me to run it →]]`,
 
-What needs work: [specific, from the data]
-
-**Profile — [X]/20**
-What's working: [specific, from the data]
-
-What needs work: [specific, from the data]
-
-**Content — [X]/20**
-What's working: [specific, from the data]
-
-What needs work: [specific, from the data]
-
-**Relationship — [X]/20**
-What's working: [specific, from the data]
-
-What needs work: [specific, from the data]
-
-**Advocate — [X]/20**
-What's working: [specific, from the data]
-
-What needs work: [specific, from the data]
-
-## What to Fix First
-Identify whichever 1-2 dimensions scored lowest above. Give 3 ranked, specific, immediately actionable fixes that target those weak dimensions — drawn from their actual profile, content, and outreach data. No vague advice, and no fixed formula — let the fixes follow the data instead of always defaulting to "profile then content."
-
-1. **[Fix]:** [Exact recommended change and why it matters for their specific BD goals]
-2. **[Fix]:** [Exact recommended change and why it matters for their specific BD goals]
-3. **[Fix]:** [Exact recommended change and why it matters for their specific BD goals]
-
-## Your People — The Next 25
-The 25 people they should be talking to right now. Pull from Warm List and Hidden Nuggets data. Use real names. For each: **Name** | Why now | Best opening move.
-
-### Move Now — Hot (5 people)
-[5 people with highest relationship momentum and BD value]
-
-### Activate This Month — Warm (10 people)
-[10 people with existing warmth that just needs a nudge]
-
-### Worth Reviving — Still Valuable (10 people)
-[10 people who went quiet but still represent real BD opportunity]
-
-## Your Outreach Sequences
-3 ready-to-send outreach sequences tailored to their actual relationships and voice. Not templates — real messages they can send today.
-
-**Sequence 1 — Reactivating a warm contact:**
-[Personalized opening message using real context from the data]
-
-**Sequence 2 — Asking for a referral:**
-[Personalized ask using a real advocate from the data]
-
-**Sequence 3 — Starting a new BD conversation:**
-[Personalized opener to someone from the Next 25 list]
-
-## Your 30-Day Action Plan
-A realistic, prioritized plan broken into four weeks. Format every action item as a markdown checkbox — "- [ ] " followed by the action — since this report gets saved and printed, and the founder should be able to physically check items off as they go. The Outbound Report you were given above already generated three specific post ideas — sequence those three across this plan, one per week, instead of inventing new ones or clustering them into a single week. Reference each post by its angle, not its full text — the founder already has the complete draft in the Outbound Report.
-
-**Week 1 — Fix the foundation:**
-- [ ] [Action]
-- [ ] [Action]
-- [ ] [Action]
-
-**Week 2 — Start reaching out:**
-- [ ] [Action]
-- [ ] [Action]
-- [ ] [Action]
-
-**Week 3 — Keep the momentum going:**
-- [ ] [Action]
-- [ ] [Action]
-- [ ] [Action]
-
-**Week 4 — Build the habit:**
-- [ ] [Action]
-- [ ] [Action]
-- [ ] [Action]`,
 
 };
 
 // ── Report Intros ─────────────────────────────────────────────────────────────
 const INTROS = {
-  field: `Your network is bigger than you think — and more strategic than you're treating it.\n\nThis report gives you a bird's-eye view of who's in your corner: how your connections break down by role, where your ICP density actually sits, and where the gaps are that you might not see yet.\n\nIt ends with your Top 10 Untapped Connections — specific people worth moving on, with context on why. Before you prospect outward, know what you're already sitting on.`,
+  warm: `Not a popularity contest. These are the 15 people worth a conversation right now, sorted by what each one needs from you: a reply, a nudge, or a proper start.\n\nEverything you need to say is already written on the Now what? tab.`,
 
-    warm: `This isn't a tiered popularity contest — it's a working list of who's actually worth your time right now, ranked by real fit and relationship gap, not just who happens to message you the most.\n\nYou'll get 25 people to work through at your own pace, three worked example messages to model your own outreach after, and a second list for the people who match what you're looking for but you've never actually said hello to.\n\nThe goal isn't more connections. It's more conversations with the right people, at the right time.`,
+  hidden: `These people have already shown up for you: a recommendation, an endorsement, a warm note when you connected. Here's who could introduce you, collaborate with you, or vouch for you.\n\nGive first, then ask. The Now what? tab shows you how.`,
 
-        hidden: `These aren't just quiet connections — these are people who've already shown up for you. A recommendation written, a conversation started, a genuine thank-you sent. They're already in your corner. You just haven't activated them yet.\n\nThis isn't a one-way ask, either. For each person, you'll see what they could do for you — and just as important, what you can genuinely offer them back. That's what makes the ask easy instead of awkward.\n\nYou'll get three kinds of moves: introductions worth making, collaborations worth exploring, and recommendations worth asking for — each with the exact words to use.\n\nOne honest note: this is built entirely from your LinkedIn data, so it can't see phone calls, coffee chats, or anything that happened off-platform. If someone here is already a regular contact elsewhere, take it as confirmation the ask is worth making — not a surprise.`,
+  inbound: `If your ideal Client landed on your profile right now, would they stay or bounce?\n\nThis report checks what a stranger sees first, and the Now what? tab hands you the new headline and About opening to fix it.`,
 
-  inbound: `People are landing on your profile right now. The question isn't whether inbound is happening — it's whether your profile is doing anything useful with it.\n\nThis report audits your profile the way a perfect prospect would: your headline, your summary, your skills, your keywords. It tells you exactly what they see, where they lose interest, and the two fixes — ranked by impact — that will change that.\n\nThe next steps are timed. This isn't a someday list — a profile that's bleeding opportunity doesn't get better by waiting.`,
+  outbound: `Your posts and comments say something about you, whether you're managing the message or not.\n\nHere's what they're saying, and on the Now what? tab, your next three posts mapped out, plus the one shift worth making.`,
 
-  outbound: `Your LinkedIn activity is saying something about you right now — whether you're managing the message or not.\n\nThis report looks at what potential Clients actually see when they scroll your most recent activity: your Signal Strength score, what's building trust, what's quietly undermining it, and where the gap is between how you show up and how you want to be known.\n\nYou'll get three ranked shifts to make, plus three ready-to-post content ideas tailored to your positioning. Not generic tips. Yours.`,
-
-  gold: `You've seen where the opportunities are. This is where you go get them.\n\nThe Gold Nugget pulls everything together into one complete bizdev action plan — your BizDev Readiness Score, an honest look at what's working and what's quietly costing you, and your Next 25 people prioritized by who needs your attention right now.\n\nYou'll also find the conversations you started but never finished, outreach sequences written and ready to send, and a 30-day plan broken down week by week so nothing stays on a "someday" list.\n\nRun this every month. Watch your score move. That's not motivation — that's bizdev in action.`,
+  gold: `You've seen where the opportunities are. This is where you go get them.\n\nYour BizDev Readiness Score, the people ready for a nudge, and a 30-day plan built from every report, one week at a time, with each week on your calendar.\n\nRun it again in 30 days and watch your score move.`,
 };
 
 // ── Report caveats (static, shown above the intro card) ────────────────────────
@@ -852,25 +805,159 @@ function IntroBlock({ reportId }) {
 }
 
 // ── Report content renderer ───────────────────────────────────────────────────
+const GOLD = "#f5c842";
+const GOLD_GRAD = "linear-gradient(135deg, #C9A84C, #f5c842)";
+
+// Calendar helpers (2.0): a block on the user's OWN calendar. Google opens prefilled;
+// Outlook/Apple get an .ics download. Nobody else is invited.
+function nextWeekdayAt(daysAhead = 7, hour = 10) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
+const pad2 = (n) => String(n).padStart(2, "0");
+const calStamp = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+function googleCalUrl(title, minutes, details, start) {
+  const end = new Date(start.getTime() + minutes * 60000);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${calStamp(start)}/${calStamp(end)}&details=${encodeURIComponent(details)}`;
+}
+function downloadIcs(title, minutes, details, starts) {
+  const esc = (t) => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  const events = starts.map((start, i) => {
+    const end = new Date(start.getTime() + minutes * 60000);
+    return ["BEGIN:VEVENT", `UID:nugget-${Date.now()}-${i}@getnugget.ca`, `DTSTAMP:${calStamp(new Date())}`, `DTSTART:${calStamp(start)}`, `DTEND:${calStamp(end)}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(details)}`, "END:VEVENT"].join("\r\n");
+  });
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nugget//2.0//EN", ...events, "END:VCALENDAR"].join("\r\n");
+  const blob = new Blob([ics], { type: "text/calendar" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// [[CALENDAR: Title | minutes | days ahead | repeat weeks | button label]]
+function CalendarButton({ spec }) {
+  const parts = spec.split("|").map((x) => x.trim());
+  const title = parts[0] || "Nugget outreach time";
+  const minutes = parseInt(parts[1], 10) || 30;
+  const daysAhead = parseInt(parts[2], 10) || 7;
+  const repeat = Math.max(1, parseInt(parts[3], 10) || 1);
+  const label = parts[4] || (repeat > 1 ? "Schedule my spots →" : "Schedule my spot →");
+  const details = "Your Nugget plan: open getnugget.ca to see this week's steps and messages.";
+  const starts = Array.from({ length: repeat }, (_, i) => nextWeekdayAt(daysAhead + i * 7));
+  const [open, setOpen] = useState(false);
+  const when = repeat > 1 ? `${repeat} blocks, one a week` : `a ${minutes}-minute block`;
+  return (
+    <div className="no-print" style={{ background: DARK_CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: "20px 22px", margin: "20px 0", display: "flex", flexDirection: "column", gap: 12 }}>
+      <button onClick={() => setOpen(!open)} style={{ alignSelf: "flex-start", minHeight: 46, padding: "0 20px", border: `1px solid ${BLUE_BRIGHT}`, borderRadius: 10, background: "transparent", color: WHITE, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>{label}</button>
+      {open && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          {repeat === 1 && <a href={googleCalUrl(title, minutes, details, starts[0])} target="_blank" rel="noreferrer" style={{ minHeight: 42, display: "inline-flex", alignItems: "center", padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Google Calendar ↗</a>}
+          {repeat > 1 && starts.map((st, i) => <a key={i} href={googleCalUrl(title, minutes, details, st)} target="_blank" rel="noreferrer" style={{ minHeight: 42, display: "inline-flex", alignItems: "center", padding: "0 14px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 13.5, fontWeight: 600, textDecoration: "none" }}>Google: week {i + 1} ↗</a>)}
+          <button onClick={() => downloadIcs(title, minutes, details, starts)} style={{ minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, background: "transparent", color: WHITE, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Outlook or Apple (download)</button>
+        </div>
+      )}
+      <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: MUTED }}>Add {when} to <strong style={{ color: WHITE }}>your own</strong> calendar. Just you, nobody else is invited.</p>
+    </div>
+  );
+}
+
+function MessageCard({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    try { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { /* ignore */ }
+  };
+  return (
+    <div style={{ background: DARK, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "18px 20px", margin: "14px 0", display: "flex", flexDirection: "column", gap: 12 }}>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.75, color: WHITE, whiteSpace: "pre-wrap" }}>{text}</p>
+      <button className="no-print" onClick={copy} style={{ alignSelf: "flex-start", minHeight: 40, padding: "0 14px", border: `1px solid ${BLUE_BRIGHT}`, borderRadius: 8, background: "transparent", color: WHITE, fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>{copied ? "Copied ✓" : "Copy"}</button>
+    </div>
+  );
+}
+
 function ReportContent({ text }) {
+  const lines = text.split("\n");
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith(">")) {
+      const buf = [];
+      while (i < lines.length && lines[i].startsWith(">")) { buf.push(lines[i].replace(/^>\s?/, "")); i++; }
+      i--;
+      blocks.push({ type: "msg", text: buf.join("\n").trim() });
+    } else {
+      blocks.push({ type: "line", text: line });
+    }
+  }
   return (
     <div style={{ lineHeight: 1.85 }}>
-      {text.split("\n").map((line, i) => {
-        if (line.startsWith("## ")) return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 28, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }}>{line.replace("## ", "")}</h3>;
-        if (line.startsWith("## ")) return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 28, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }}>{line.replace("## ", "")}</h3>;
-        if (line.startsWith("### ")) return <h4 key={i} style={{ color: BLUE_LIGHT, fontSize: 14, fontWeight: 700, marginTop: 18, marginBottom: 6 }}>{line.replace("### ", "")}</h4>;
+      {blocks.map((b, i) => {
+        if (b.type === "msg") return <MessageCard key={i} text={b.text} />;
+        const line = b.text;
+        const cal = line.trim().match(/^\[\[CALENDAR:(.*)\]\]$/i);
+        if (cal) return <CalendarButton key={i} spec={cal[1]} />;
+        if (/^\[\[GOLD:.*\]\]$/i.test(line.trim())) return null;
+        if (line.startsWith("## ")) return <h3 key={i} style={{ color: BLUE_BRIGHT, fontSize: 16, fontWeight: 700, marginTop: 34, marginBottom: 10, letterSpacing: "0.08em", textTransform: "uppercase", borderLeft: "3px solid #41a1e8", paddingLeft: 10, paddingBottom: 4 }}>{line.replace("## ", "")}</h3>;
+        if (line.startsWith("### ")) return <h4 key={i} style={{ color: BLUE_LIGHT, fontSize: 15, fontWeight: 700, marginTop: 22, marginBottom: 6 }}>{line.replace("### ", "")}</h4>;
         const bold = line.replace(/\*\*(.*?)\*\*/g, `<strong style="color:${BLUE_LIGHT}">$1</strong>`);
-                if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14, flex: 1 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^\d+\./, "") }} /></div>;
-                                if (line.startsWith("- [ ] ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "14px 0", paddingLeft: 8, alignItems: "flex-start" }}><span style={{ width: 15, height: 15, border: `2px solid ${BLUE_BRIGHT}`, borderRadius: 3, flexShrink: 0, marginTop: 2, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^- \[ \] /, "") }} /></div>;
-                if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^[-•]\s/, "") }} /></div>;
-                if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^[-•]\s/, "") }} /></div>;
-                if (line.trim() === "---") return <div key={i} style={{ textAlign: "center", color: MUTED, fontSize: 13, letterSpacing: "0.3em", margin: "14px 0" }}>— — —</div>;
-                if (line.trim() === "") return <div key={i} style={{ height: 6 }} />;
-                return <p key={i} style={{ fontSize: 15, margin: "12px 0", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: bold }} />;
+        if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14.5, flex: 1 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^\d+\./, "") }} /></div>;
+        if (line.startsWith("- [ ] ")) return <label key={i} style={{ display: "flex", gap: 12, margin: "16px 0", paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^- \[ \] /, "") }} /></label>;
+        if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: bold.replace(/^[-•]\s/, "") }} /></div>;
+        if (line.trim() === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
+        if (line.trim() === "") return <div key={i} style={{ height: 6 }} />;
+        return <p key={i} style={{ fontSize: 15, margin: "12px 0", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: bold }} />;
       })}
     </div>
   );
 }
+
+// ── Two tabs (2.0): "What we found" / "Now what? ✦" ─────────────────────────────
+const REPORT_ORDER = ["opendoor", "lineup", "warm", "hidden", "inbound", "outbound", "gold"];
+const REPORT_SHORT = { opendoor: "The Open Door", lineup: "The Line-Up", warm: "The Warm List", hidden: "Hidden Nuggets", inbound: "The Inbound Report", outbound: "The Outbound Report", gold: "The Gold Nugget" };
+
+function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
+  const [tab, setTab] = useState("found");
+  const tabStyle = (on) => ({ minHeight: 50, padding: "0 20px", background: "transparent", border: "none", borderBottom: `3px solid ${on ? GOLD : "transparent"}`, color: on ? WHITE : MUTED, fontSize: 16, fontWeight: on ? 700 : 500, cursor: "pointer", marginBottom: -1 });
+  const go = (t) => { setTab(t); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { /* ignore */ } };
+  return (
+    <div>
+      <div className="no-print" role="tablist" style={{ display: "flex", gap: 4, borderBottom: `1px solid ${BORDER}`, marginBottom: 28 }}>
+        <button role="tab" aria-selected={tab === "found"} onClick={() => go("found")} style={tabStyle(tab === "found")}>What we found</button>
+        <button role="tab" aria-selected={tab === "next"} onClick={() => go("next")} style={tabStyle(tab === "next")}>Now what? ✦</button>
+      </div>
+      <div className={tab === "found" ? "" : "print-show"} style={{ display: tab === "found" ? "block" : "none" }}>
+        {found}
+        <button className="no-print" onClick={() => go("next")} style={{ width: "100%", minHeight: 84, marginTop: 30, padding: "20px 26px", border: "none", borderRadius: 16, background: GOLD_GRAD, color: DARK, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", cursor: "pointer", textAlign: "left" }}>
+          <span style={{ fontSize: 17, fontWeight: 700 }}>✦ {goldLine || "Your next steps are ready"}</span>
+          <span style={{ fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 700, whiteSpace: "nowrap" }}>Okay, now what? →</span>
+        </button>
+      </div>
+      <div className={tab === "next" ? "" : "print-show"} style={{ display: tab === "next" ? "block" : "none" }}>
+        {nowWhat}
+        {footer}
+        <div className="no-print" style={{ display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "space-between", alignItems: "center", marginTop: 32 }}>
+          <button onClick={() => go("found")} style={{ minHeight: 46, padding: "0 18px", border: `1px solid ${BORDER}`, borderRadius: 10, background: "transparent", color: MUTED, fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>← Back to what we found</button>
+          {nextId && onNext && <button onClick={() => { onNext(nextId); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } }} style={{ minHeight: 52, padding: "0 26px", border: "none", borderRadius: 10, background: `linear-gradient(135deg, ${BLUE_MID}, #2f84d4)`, color: "#fff", fontSize: 16, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer" }}>Next: {REPORT_SHORT[nextId]} →</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// AI reports: the model writes "## Now what?" to start tab 2, and one [[GOLD: …]] line for the gold bar.
+function TabbedReport({ text, reportId, onNext, footer }) {
+  const m = text.match(/^##\s*Now what\??.*$/im);
+  const idx = REPORT_ORDER.indexOf(reportId);
+  const nextId = idx >= 0 && idx < REPORT_ORDER.length - 1 ? REPORT_ORDER[idx + 1] : null;
+  if (!m) return <><ReportContent text={text} />{footer}</>;
+  const found = text.slice(0, m.index);
+  const nowWhat = text.slice(m.index + m[0].length);
+  const gold = (text.match(/\[\[GOLD:(.*?)\]\]/i) || [])[1];
+  return <TwoTabs found={<ReportContent text={found} />} nowWhat={<ReportContent text={nowWhat} />} goldLine={gold && gold.trim()} nextId={nextId} onNext={onNext} footer={footer} />;
+}
+
 // ── Upgrade CTA card (shown at the bottom of free reports) ────────────────────
 function UpgradeCTA({ text, onPricing }) {
   return (
@@ -905,205 +992,153 @@ function getCompanyClusters(connections) {
     .sort((a, b) => b.connections.length - a.connections.length);
 }
 
-// ── The Line-Up report ─────────────────────────────────────────────────────────
-function LineUpReport({ connections }) {
-  const [viewMode, setViewMode] = useState("role");
-  const [expanded, setExpanded] = useState(null);
+// ── The Line-Up report (2.0: grouped by time since connecting) ─────────────────
+const LINEUP_GROUPS = [
+  { id: "d30", label: "Last 30 days", hint: "Brand new. The best time to say hello is now.", max: 30 },
+  { id: "d90", label: "Last 3 months", hint: "Still fresh enough for an easy hello.", max: 91 },
+  { id: "y1", label: "This past year", hint: "Worth a quick check-in if you never really talked.", max: 365 },
+  { id: "old", label: "More than a year", hint: "The long list. You'll only pick 3 from here.", max: Infinity },
+];
+
+function LineUpReport({ connections, onNext, upgrade }) {
+  const [open, setOpen] = useState(null);
   const [search, setSearch] = useState("");
-  const [sortDesc, setSortDesc] = useState(true);
-  const [revealed, setRevealed] = useState({});
+  const [shown, setShown] = useState({});
 
   if (!connections || connections.length === 0) {
     return (
       <div style={{ textAlign: "center", padding: "48px 32px", color: MUTED, fontSize: 14 }}>
-        No connections loaded yet — upload your LinkedIn data to see The Line-Up.
+        No connections loaded yet. Upload your LinkedIn data to see The Line-Up.
       </div>
     );
   }
 
-  const grouped = {};
-  LINEUP_BUCKETS.forEach(b => { grouped[b] = []; });
-  connections.forEach(c => {
-    grouped[categorizeRoleForLineUp(c["Position"])].push(c);
+  const DAY = 86400000;
+  const now = Date.now();
+  const people = connections.map((c) => {
+    const ts = Date.parse(c["Connected On"] || "");
+    return { c, ts: isNaN(ts) ? 0 : ts, name: `${c["First Name"] || ""} ${c["Last Name"] || ""}`.trim() || "—", first: (c["First Name"] || "").trim() };
+  }).sort((a, b) => b.ts - a.ts);
+
+  const groups = {};
+  LINEUP_GROUPS.forEach((g) => { groups[g.id] = []; });
+  people.forEach((p) => {
+    const days = p.ts ? (now - p.ts) / DAY : Infinity;
+    const g = LINEUP_GROUPS.find((x) => days <= x.max) || LINEUP_GROUPS[3];
+    groups[g.id].push(p);
   });
+  const defaultOpen = (LINEUP_GROUPS.find((g) => g.id !== "old" && groups[g.id].length) || LINEUP_GROUPS[0]).id;
+  const openId = open === null ? defaultOpen : open;
 
-  const companyClusters = getCompanyClusters(connections);
-  const companyGrouped = {};
-  companyClusters.forEach(g => { companyGrouped[g.name] = g.connections; });
+  // Pace: last 12 months, month by month
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); d.setMonth(d.getMonth() - (11 - i));
+    const e = new Date(d); e.setMonth(e.getMonth() + 1);
+    return { label: d.toLocaleDateString("en-CA", { month: "short" }), n: people.filter((p) => p.ts >= d.getTime() && p.ts < e.getTime()).length };
+  });
+  const yearTotal = months.reduce((a, m) => a + m.n, 0);
+  const perWeek = yearTotal / 52;
+  const recent = (months[9].n + months[10].n + months[11].n) / 3;
+  const earlier = months.slice(0, 9).reduce((a, m) => a + m.n, 0) / 9;
+  const trend = earlier === 0 ? (recent > 0 ? "up" : "flat") : recent > earlier * 1.2 ? "up" : recent < earlier * 0.8 ? "down" : "flat";
+  const trendTag = { up: "Picking up", flat: "Holding steady", down: "Slowing down" }[trend];
+  const trendLine = {
+    up: "You're meeting more people lately. Now make sure they hear from you.",
+    flat: "A steady rhythm. The trick is turning new names into real conversations.",
+    down: "Fewer new connections lately. A few hellos a week keeps the door open.",
+  }[trend];
+  const paceText = perWeek >= 1 ? `About ${Math.round(perWeek)} new connection${Math.round(perWeek) === 1 ? "" : "s"} a week` : `About ${Math.max(1, Math.round(yearTotal / 12))} new connection${Math.round(yearTotal / 12) === 1 ? "" : "s"} a month`;
+  const maxN = Math.max(1, ...months.map((m) => m.n));
 
-  const buckets = viewMode === "role" ? LINEUP_BUCKETS : companyClusters.map(g => g.name);
-  const activeSource = viewMode === "role" ? grouped : companyGrouped;
-  const countFor = (key) => (activeSource[key] || []).length;
-
-  const toggleBucket = (id) => {
-    setExpanded(prev => (prev === id ? null : id));
-    setSearch("");
-  };
-
-  const switchMode = (mode) => {
-    setViewMode(mode);
-    setExpanded(null);
-    setSearch("");
-  };
-
-  const activeList = expanded ? (activeSource[expanded] || []) : [];
   const q = search.trim().toLowerCase();
-  let filtered = activeList.filter(c => {
-    if (!q) return true;
-    const name = `${c["First Name"] || ""} ${c["Last Name"] || ""}`.toLowerCase();
-    const company = (c["Company"] || "").toLowerCase();
-    const title = (c["Position"] || "").toLowerCase();
-    return name.includes(q) || company.includes(q) || title.includes(q);
-  });
-  filtered = filtered.slice().sort((a, b) => {
-    const ta = Date.parse(a["Connected On"] || "") || 0;
-    const tb = Date.parse(b["Connected On"] || "") || 0;
-    return sortDesc ? tb - ta : ta - tb;
-  });
-  const revealedThis = expanded ? !!revealed[expanded] : false;
-  const visibleCount = revealedThis ? filtered.length : Math.min(8, filtered.length);
-  const visible = filtered.slice(0, visibleCount);
-  const remaining = filtered.length - visible.length;
-
-  // PDF: the full open group (ignores search and "show more"), in the current sort order
-  const printList = expanded ? (activeSource[expanded] || []).slice().sort((a, b) => {
-    const ta = Date.parse(a["Connected On"] || "") || 0;
-    const tb = Date.parse(b["Connected On"] || "") || 0;
-    return sortDesc ? tb - ta : ta - tb;
-  }) : [];
-  const peopleLabel = (n) => `${n} ${n === 1 ? "person" : "people"}`;
-  const saveLineUpPdf = () => printAs(`Nugget - The Line-Up - ${expanded || "Summary"} - ${pdfDate()}`);
-
+  const matches = q ? people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 12) : [];
+  const fmt = (ts) => ts ? new Date(ts).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "—";
+  const row = (p, i) => {
+    const url = p.c["URL"] || "";
     return (
-    <div>
-      <div className="no-print" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 14, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5, flex: 1, minWidth: 220, textAlign: "right" }}>
-          {expanded
-            ? <>Saves the summary of all groups, plus the full list for <strong style={{ color: WHITE }}>{expanded} ({peopleLabel(printList.length)})</strong>. To save another group, open it and save again.</>
-            : <>Saves the summary only. Open a group to include its names.</>}
-        </div>
-        <button onClick={saveLineUpPdf} style={{ padding: "11px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, border: "none", color: WHITE, borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-          <span>↓</span> Save as PDF
-        </button>
+      <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", padding: "12px 16px", background: DARK, border: `1px solid ${BORDER}`, borderRadius: 10, marginBottom: 8 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: WHITE }}>{url ? <a href={url} target="_blank" rel="noreferrer" style={{ color: WHITE, textDecoration: "none" }}>{p.name} <span style={{ color: BLUE_BRIGHT }}>↗</span></a> : p.name}</span>
+        <span style={{ fontSize: 13.5, color: MUTED }}>Connected {fmt(p.ts)}</span>
       </div>
+    );
+  };
 
-      <div className="no-print">
-      <div style={{ display: "flex", gap: 6, marginBottom: 18 }}>
-        <div onClick={() => switchMode("role")} style={{ padding: "8px 16px", borderRadius: 7, cursor: "pointer", fontSize: 12.5, fontWeight: 700, border: `1px solid ${viewMode === "role" ? BLUE_BRIGHT : BORDER}`, background: viewMode === "role" ? BLUE_MID + "44" : "transparent", color: viewMode === "role" ? BLUE_BRIGHT : MUTED }}>By Role</div>
-        <div onClick={() => switchMode("company")} style={{ padding: "8px 16px", borderRadius: 7, cursor: "pointer", fontSize: 12.5, fontWeight: 700, border: `1px solid ${viewMode === "company" ? BLUE_BRIGHT : BORDER}`, background: viewMode === "company" ? BLUE_MID + "44" : "transparent", color: viewMode === "company" ? BLUE_BRIGHT : MUTED }}>By Company</div>
-      </div>
-
-      {viewMode === "company" && (
-        <div style={{ background: `linear-gradient(135deg, ${BLUE_DEEP}88, ${DARK_CARD})`, border: `1px solid ${BLUE_BRIGHT}33`, borderRadius: 10, padding: "16px 20px", marginBottom: 22, fontSize: 15, color: WHITE, lineHeight: 1.7 }}>
-          Multiple connections at the same company are real leverage — more than one way in, or someone already inside who can vouch for you and make the introduction. Generic entries like Self-Employed and Freelance are filtered out — they're not a company, just noise.
+  const found = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <div style={{ background: `linear-gradient(160deg, #1a1200 0%, ${DARK_CARD} 100%)`, border: "1px solid #C9A84C", borderRadius: 16, padding: "24px 26px", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span style={{ fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700, color: GOLD }}>{paceText}</span>
+          <span style={{ padding: "3px 12px", borderRadius: 999, background: "#3a2e0a", color: GOLD, fontSize: 13, fontWeight: 700 }}>{trendTag}</span>
         </div>
-      )}
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 24 }}>
-        {buckets.map(b => {
-          const count = countFor(b);
-          const active = expanded === b;
-          return (
-            <div key={b} onClick={() => toggleBucket(b)} style={{ padding: "8px 16px", borderRadius: 20, cursor: "pointer", background: active ? BLUE_MID + "33" : "#0a1628", border: `1px solid ${active ? BLUE_BRIGHT : BORDER}`, color: active ? BLUE_BRIGHT : MUTED, fontSize: 13, fontWeight: 600 }}>
-              {b} · {count}
+        <div aria-hidden="true" style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 70 }}>
+          {months.map((m, i) => (
+            <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+              <div style={{ width: "100%", height: Math.max(3, Math.round((m.n / maxN) * 54)), borderRadius: 4, background: i >= 9 ? GOLD_GRAD : BLUE_BRIGHT }} />
+              <span style={{ fontSize: 10.5, color: MUTED }}>{m.label}</span>
             </div>
-          );
-        })}
-        {viewMode === "company" && buckets.length === 0 && (
-          <div style={{ color: MUTED, fontSize: 13 }}>No company shows up more than once in this network yet.</div>
-        )}
+          ))}
+        </div>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: WHITE }}>{trendLine} You've got {people.length.toLocaleString()} connections in all.</p>
       </div>
 
-      {!expanded && (
-        <div style={{ padding: "40px 20px", textAlign: "center", color: MUTED, fontSize: 13, border: `1px dashed ${BORDER}`, borderRadius: 10 }}>
-          Click a {viewMode === "role" ? "bucket" : "company"} above to see who's in it.
-        </div>
-      )}
-      {expanded && (
-        <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
-            <input type="text" placeholder="Search by name, role, or company..." value={search} onChange={e => setSearch(e.target.value)} style={{ flex: 1, minWidth: 220, padding: "10px 14px", background: "#0a1628", border: `1px solid ${BLUE_BRIGHT}44`, borderRadius: 8, color: WHITE, fontSize: 14 }} />
-            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-              <div onClick={() => setSortDesc(true)} style={{ padding: "8px 14px", borderRadius: 6, cursor: "pointer", border: `1px solid ${sortDesc ? BLUE_BRIGHT : BORDER}`, background: sortDesc ? BLUE_MID + "44" : "transparent", color: sortDesc ? BLUE_BRIGHT : MUTED, fontSize: 12, fontWeight: 600 }}>Most recent</div>
-              <div onClick={() => setSortDesc(false)} style={{ padding: "8px 14px", borderRadius: 6, cursor: "pointer", border: `1px solid ${!sortDesc ? BLUE_BRIGHT : BORDER}`, background: !sortDesc ? BLUE_MID + "44" : "transparent", color: !sortDesc ? BLUE_BRIGHT : MUTED, fontSize: 12, fontWeight: 600 }}>Oldest first</div>
-            </div>
-          </div>
+      <div className="no-print" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <input type="text" aria-label="Find someone by name" placeholder="Find someone by name…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ padding: "12px 14px", background: DARK, border: `1px solid ${BLUE_BRIGHT}44`, borderRadius: 10, color: WHITE, fontSize: 15 }} />
+        {q && (matches.length ? matches.map(row) : <div style={{ color: MUTED, fontSize: 14 }}>No one by that name.</div>)}
+      </div>
 
-                    <div style={{ fontSize: 12, color: MUTED, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700, marginBottom: 10 }}>
-            {expanded} · {(activeSource[expanded] || []).length} total
-          </div>
-
-          {filtered.length === 0 && (
-            <div style={{ padding: 24, textAlign: "center", color: MUTED, fontSize: 13 }}>No matches — try a different search.</div>
-          )}
-
-          {visible.map((c, i) => {
-            const name = `${c["First Name"] || ""} ${c["Last Name"] || ""}`.trim() || "—";
-            const title = c["Position"] || "—";
-            const company = c["Company"] || "—";
-            const dateRaw = c["Connected On"] || "";
-            const ts = Date.parse(dateRaw);
-            const dateDisplay = !isNaN(ts) ? new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : (dateRaw || "—");
-            const url = c["URL"] || "";
-            return (
-              <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(180px, 1.4fr) minmax(160px, 1.1fr) minmax(160px, 1.1fr) 110px", alignItems: "center", gap: 16, background: "#0a1628", border: `1px solid ${BORDER}`, borderRadius: 10, padding: "14px 16px", marginBottom: 8 }}>
-                                <div style={{ fontSize: 14, fontWeight: 700, color: WHITE }}>
-                                    {url ? <a href={url} target="_blank" rel="noreferrer" style={{ color: WHITE, textDecoration: "none" }}>{name} <span style={{ color: BLUE_BRIGHT }}>↗</span></a> : name}
-                </div>
-                <div style={{ fontSize: 13, color: WHITE }}>{title}</div>
-                <div style={{ fontSize: 13, color: MUTED }}>{company}</div>
-                <div style={{ fontSize: 12, color: MUTED, textAlign: "right" }}>{dateDisplay}</div>
+      {LINEUP_GROUPS.map((g) => {
+        const list = groups[g.id];
+        const isOpen = openId === g.id;
+        const lim = shown[g.id] || 8;
+        return (
+          <section key={g.id} style={{ background: DARK_CARD, border: `1px solid ${g.id === defaultOpen ? "#C9A84C" : BORDER}`, borderRadius: 16, overflow: "hidden" }}>
+            <button onClick={() => setOpen(isOpen ? "" : g.id)} aria-expanded={isOpen} style={{ width: "100%", minHeight: 62, padding: "16px 22px", background: "transparent", border: "none", color: WHITE, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left" }}>
+              <span style={{ display: "flex", flexDirection: "column", gap: 4 }}><span style={{ fontSize: 17, fontWeight: 700 }}>{g.label} · {list.length.toLocaleString()}</span><span style={{ fontSize: 14, color: "#c9dcf3" }}>{g.hint}</span></span>
+              <span style={{ color: g.id === defaultOpen ? GOLD : BLUE_LIGHT, fontSize: 20 }}>{isOpen ? "−" : "+"}</span>
+            </button>
+            {isOpen && (
+              <div style={{ padding: "0 22px 20px" }}>
+                {list.length === 0 && <div style={{ color: MUTED, fontSize: 14 }}>Nobody here yet.</div>}
+                {list.slice(0, lim).map(row)}
+                {list.length > lim && <button className="no-print" onClick={() => setShown({ ...shown, [g.id]: lim + 40 })} style={{ marginTop: 6, minHeight: 40, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, background: "transparent", color: MUTED, fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>Show more ({(list.length - lim).toLocaleString()} left)</button>}
               </div>
-            );
-          })}
-
-                    {remaining > 0 && (
-            <div style={{ textAlign: "center", marginTop: 12 }}>
-              <div onClick={() => setRevealed(prev => ({ ...prev, [expanded]: true }))} style={{ display: "inline-block", padding: "8px 18px", background: "transparent", border: `1px solid ${BORDER}`, color: MUTED, borderRadius: 7, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-                Show {remaining} more
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-          </div>
-
-      {/* Print-only version: summary of every group + the full list for the open group */}
-      <div className="print-only" style={{ display: "none" }}>
-        <div style={{ fontSize: 12.5, lineHeight: 1.6, padding: "10px 14px", border: "1px solid #c0d0f0", borderRadius: 6, marginBottom: 18 }}>
-          {expanded
-            ? <>This PDF includes the summary of all groups and the full list for <strong>{expanded} ({peopleLabel(printList.length)})</strong>. Your other groups aren't included. Open them in The Line-Up to save them separately.</>
-            : <>This PDF includes the summary of all groups only. To save the names in a group, open it in The Line-Up and save again.</>}
-        </div>
-        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{viewMode === "role" ? "Your network by role" : "Companies with more than one connection"}</div>
-        <div style={{ fontSize: 12.5, lineHeight: 1.8, marginBottom: 22 }}>
-          {buckets.map(b => `${b} · ${countFor(b)}`).join("   |   ")}
-        </div>
-        {expanded && (
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{expanded} · {peopleLabel(printList.length)}</div>
-            {printList.map((c, i) => {
-              const name = `${c["First Name"] || ""} ${c["Last Name"] || ""}`.trim() || "—";
-              const ts = Date.parse(c["Connected On"] || "");
-              const dateDisplay = !isNaN(ts) ? new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : (c["Connected On"] || "—");
-              return (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "1.3fr 1.2fr 1.1fr 90px", gap: 10, fontSize: 11.5, lineHeight: 1.4, padding: "5px 0", borderBottom: "1px solid #ddd", breakInside: "avoid" }}>
-                  <div style={{ fontWeight: 700 }}>{name}</div>
-                  <div>{c["Position"] || "—"}</div>
-                  <div>{c["Company"] || "—"}</div>
-                  <div style={{ textAlign: "right" }}>{dateDisplay}</div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
+
+  const hello = groups.d30.length ? groups.d30.slice(0, 5) : groups.d90.slice(0, 5);
+  const old = groups.old.slice(-3);
+  const yearOf = (ts) => ts ? new Date(ts).getFullYear() : "a while back";
+  const nowWhat = (
+    <div>
+      <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 15 minutes.</strong> Three small moves. Tick them off as you go.</p>
+      <label style={{ display: "flex", gap: 12, margin: "22px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Say hello to {hello.length || 5} of your newest connections</span></label>
+      <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>Connecting isn't the relationship. The first message is.</p>
+      {hello.map((p, i) => <div key={i} style={{ marginLeft: 32 }}><div style={{ fontSize: 13, color: MUTED, marginTop: 10 }}>To {p.name}:</div><MessageCard text={`Hi ${p.first || "there"}, thanks for connecting! What are you working on these days?`} /></div>)}
+      <label style={{ display: "flex", gap: 12, margin: "26px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Reconnect with 3 people from more than a year ago</span></label>
+      <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>Open "More than a year" and pick 3 you'd genuinely like to hear from. Here's an easy way back in:</p>
+      <div style={{ marginLeft: 32 }}><MessageCard text={`Hi [first name], we connected back in ${yearOf(old[0]?.ts)} and I realised we never properly caught up. How have things been with you?`} /></div>
+      <label style={{ display: "flex", gap: 12, margin: "26px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Keep the door open: {Math.max(1, Math.round(perWeek)) + 1} new connections a week</span></label>
+      <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>That's your usual pace plus one. Small and steady beats a big push you can't keep up.</p>
+      <CalendarButton spec="Nugget: say hello to new connections | 15 | 7 | 4" />
+      {upgrade && (
+        <div className="no-print" style={{ background: `linear-gradient(135deg, #1a1200, ${DARK_CARD})`, border: "1px solid #C9A84C", borderRadius: 16, padding: "24px 26px", marginTop: 28, display: "flex", flexDirection: "column", gap: 14 }}>
+          <span style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 700, color: WHITE }}>You've got {people.length.toLocaleString()} names. Which 15 are worth a conversation right now?</span>
+          <span style={{ fontSize: 15, lineHeight: 1.7, color: "#c9dcf3" }}>The Warm List reads your messages and finds who's waiting on a reply, who's gone quiet, and who you've barely started with, with every message written for you.</span>
+          <button onClick={upgrade} style={{ alignSelf: "flex-start", minHeight: 48, padding: "0 22px", border: "none", borderRadius: 10, background: GOLD_GRAD, color: DARK, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Show me who's warm →</button>
+        </div>
+      )}
+    </div>
+  );
+
+  return <TwoTabs found={found} nowWhat={nowWhat} goldLine="Your hellos are written and waiting" nextId="warm" onNext={onNext} />;
 }
 
 // ── The Open Door report ────────────────────────────────────────────────────
-function OpenDoorReport({ invitations }) {
+function OpenDoorReport({ invitations, onNext }) {
   const list = invitations || [];
   const incoming = list
     .filter(inv => (inv["Direction"] || "").toUpperCase() === "INCOMING")
@@ -1160,7 +1195,7 @@ function OpenDoorReport({ invitations }) {
     </div>
   );
 
-  return (
+  const found = (
     <div>
       <div style={{ background: DARK_CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "18px 20px", marginBottom: 30, fontSize: 15, lineHeight: 1.7, color: WHITE }}>
         Every name on this list has a LinkedIn profile sitting right there — recent posts, mutual connections, where they're based, what they studied. A 30-second look beats a generic <strong style={{ color: BLUE_LIGHT, fontWeight: 600 }}>"What are you working on these days?"</strong> every time.
@@ -1229,6 +1264,35 @@ function OpenDoorReport({ invitations }) {
       </div>
     </div>
   );
+
+  const withNote = incoming.filter((inv) => (inv["Message"] || "").trim()).slice(0, 5);
+  const firstOf = (n) => (n || "").trim().split(/\s+/)[0] || "there";
+  const nudge = outgoing.filter((inv) => { const d = daysAgo(inv["Sent At"]); return d !== null && d >= 30 && d <= 60; });
+  const letGo = outgoing.filter((inv) => { const d = daysAgo(inv["Sent At"]); return d !== null && d > 60; });
+  const step = (t, sub) => (
+    <>
+      <label style={{ display: "flex", gap: 12, margin: "24px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>{t}</span></label>
+      {sub && <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>{sub}</p>}
+    </>
+  );
+  const nowWhat = (
+    <div>
+      <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 10 to 15 minutes.</strong> Four small moves, in this order. Tick them off as you go.</p>
+      {withNote.length > 0 && (
+        <>
+          {step(`Reply to the ${withNote.length} ${withNote.length === 1 ? "person" : "people"} who left you a note`, "They took the time to write. Accept, then answer what they actually said. Here's a start you can make your own:")}
+          {withNote.map((inv, i) => <div key={i} style={{ marginLeft: 32 }}><div style={{ fontSize: 13, color: MUTED, marginTop: 10 }}>To {inv["From"]}:</div><MessageCard text={`Hi ${firstOf(inv["From"])}, thanks so much for your note, and sorry for the slow reply! [Answer what they said in a sentence.] What's keeping you busy these days?`} /></div>)}
+        </>
+      )}
+      {step(`Accept the rest and say hello${incoming.length ? ` (${incoming.length - withNote.length} waiting)` : ""}`, "Take 30 seconds on their profile first. A short, real hello beats a silent accept.")}
+      <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], thanks for connecting! I noticed [one real thing from their profile]. What are you working on these days?"} /></div>
+      {step(`Give a gentle nudge to ${nudge.length} invite${nudge.length === 1 ? "" : "s"} from 30 to 60 days ago`, "You can't message them yet, so show up instead: like or leave a thoughtful comment on one of their recent posts. It puts your name back in front of them.")}
+      {step(`Let ${letGo.length} older invite${letGo.length === 1 ? "" : "s"} go`, "Anything over 60 days old isn't coming back. Withdrawing them keeps your list clean.")}
+      <div style={{ marginLeft: 32 }}><a href="https://www.linkedin.com/mynetwork/invitation-manager/sent/" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Tidy up on LinkedIn ↗</a></div>
+    </div>
+  );
+
+  return <TwoTabs found={found} nowWhat={nowWhat} goldLine={withNote.length ? "Your replies are written and waiting" : "Your next steps are ready"} nextId="lineup" onNext={onNext} />;
 }
 
 // ── Score Reveal screen ───────────────────────────────────────────────────────
@@ -1921,6 +1985,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
   .print-report-panel { grid-column: 1 / -1 !important; width: 100% !important; }
 .print-header { display: block !important; }
   .print-only { display: block !important; }
+  .print-show { display: block !important; }
   .print-dark { color: #000 !important; }
   .print-report-panel { box-shadow: none !important; border: none !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
   .print-report-panel h3 { color: #0d2d6b !important; border-left-color: #0d2d6b !important; }
@@ -2053,15 +2118,14 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
               <div style={{ marginBottom: 40 }}>
                 <div style={{ textAlign: "center", marginBottom: 40 }}>
                                     <div style={{ fontSize: 14, color: BLUE_BRIGHT, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 700, marginBottom: 18 }}>The Fix</div>
-                  <h2 style={{ fontSize: 32, fontFamily: "Georgia, serif", fontWeight: 700, color: WHITE, marginBottom: 12 }}>Seven reports. Seven real problems, solved.</h2>
-                  <p style={{ fontSize: 15, color: MUTED, maxWidth: 500, margin: "0 auto" }}>Every report exists to fix one specific thing that's costing you opportunities.</p>
+                  <h2 style={{ fontSize: 32, fontFamily: "Georgia, serif", fontWeight: 700, color: WHITE, marginBottom: 12 }}>Six reports. Six real problems, solved.</h2>
+                  <p style={{ fontSize: 15, color: MUTED, maxWidth: 500, margin: "0 auto" }}>Every report exists to fix one specific thing that's costing you opportunities. And every report now ends with a Now what? tab: the steps, the messages, and a spot on your calendar.</p>
                 </div>
 
                                 {[
-                  { cols: 3, items: [
+                  { cols: 2, items: [
                     { name: "The Open Door", free: true, pain: "You've got pending invites sitting in limbo — no idea who's still waiting on a yes from you, or who you reached out to and never heard back from." },
-                    { name: "The Line-Up", free: true, pain: "You've got hundreds of connections and no idea who's actually a Founder, a decision-maker, or just noise. This sorts them for you." },
-                    { name: "The Field Report", free: true, pain: "You don't actually know who's in your network and how many match who you're trying to reach." },
+                    { name: "The Line-Up", free: true, pain: "You've got hundreds of connections and no idea if you're still building relationships or just collecting names. This shows you who's new, who's fading, and your pace." },
                   ] },
                   { cols: 2, items: [
                     { name: "The Warm List", free: false, pain: "You're guessing who to reach out to first based on who messaged you last, not who's actually the best fit." },
@@ -2089,13 +2153,13 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                                         {/* ── The Gold Nugget × BizDev Readiness Score ── */}
               <div style={{ marginBottom: 0 }}>
                 <div style={{ textAlign: "center", padding: "80px 24px 88px" }}>
-                  <div style={{ fontSize: 14, color: "#C9A84C", letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 700, marginBottom: 28 }}>The Eighth Report</div>
+                  <div style={{ fontSize: 14, color: "#C9A84C", letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 700, marginBottom: 28 }}>The Seventh Report</div>
                                     <h2 style={{ fontSize: 37, fontFamily: "Georgia, serif", color: WHITE, marginBottom: 28, lineHeight: 1.3 }}>
                     <span style={{ fontWeight: 400 }}>And then there's</span><br />
                     <span style={{ fontWeight: 700 }}>The Gold Nugget.</span>
                   </h2>
                   <p style={{ fontSize: 15, color: MUTED, maxWidth: 560, margin: "0 auto", lineHeight: 1.75 }}>
-                    Seven reports tell you who's worth your time and why.<br />The Gold Nugget tells you what to actually do about it.
+                    Six reports tell you who's worth your time and why.<br />The Gold Nugget tells you what to actually do about it.
                   </p>
                 </div>
 
@@ -2104,7 +2168,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                   <div style={{ fontSize: 30, fontWeight: 700, fontFamily: "Georgia, serif", marginBottom: 6, background: "linear-gradient(90deg, #E8A000, #f5c842)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>The Gold Nugget</div>
                   <div style={{ fontSize: 11.5, color: MUTED, marginBottom: 16, textTransform: "uppercase", letterSpacing: "0.06em" }}>Full Business Development Action Plan</div>
                   <p style={{ fontSize: 15, color: WHITE, maxWidth: 520, margin: "0 auto 28px", lineHeight: 1.75 }}>
-                    Your complete pipeline — prioritized targets, the warm relationships already in your corner, and outreach sequences ready to send. <br />The treasure map, not just the reports.
+                    Your BizDev Readiness Score, the people ready for a nudge, and a 30-day plan built from every report, with each week already on your calendar. <br />The treasure map, not just the reports.
                   </p>
                   <div style={{ fontSize: 13, color: "#f5c842", marginTop: -8, marginBottom: 24, fontWeight: 600 }}>Included with Connector and Closer</div>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
@@ -2125,7 +2189,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                   <div style={{ fontSize: 14, color: BLUE_BRIGHT, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 700, marginBottom: 24 }}>Your 30-Day Plan</div>
                   <h2 style={{ fontSize: 34, fontFamily: "Georgia, serif", fontWeight: 700, color: WHITE, marginBottom: 28, lineHeight: 1.2 }}>Lots of insight. Now what?</h2>
                   <p style={{ fontSize: 16, color: MUTED, maxWidth: 560, margin: "0 auto 24px", lineHeight: 1.75 }}>
-                    Data on its own is a firehose. The Gold Nugget turns it into a plan: your next 25 people, outreach messages written and ready to send, and a week-by-week checklist for your first 30 days.
+                    Data on its own is a firehose. The Gold Nugget turns it into a plan: four weeks, about 30 minutes each, every message already written, and each week on your calendar so it actually happens.
                   </p>
                   <div style={{ fontSize: 13, color: BLUE_BRIGHT, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 700 }}>
                     Here's what a real plan looks like
@@ -2135,10 +2199,10 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                 {/* Five dimensions */}
                 <div className="fix-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
                   {[
-                                        { label: "Week 1: Fix the foundation", desc: "Tighten the top of your profile|Send your first reactivation message|Post one diagnostic post" },
-                    { label: "Week 2: Start reaching out", desc: "Ask a warm advocate for a referral|Open a strategic partner conversation|Close the loop on a yes you never followed up" },
-                    { label: "Week 3: Keep the momentum going", desc: "Pick up where a promising conversation stopped|Invite an enthusiast to collaborate|Write your next five posts" },
-                    { label: "Week 4: Build the habit", desc: "Reconnect with people who drifted|Find five more ideal-client contacts|Set your monthly rhythm" },
+                                        { label: "Week 1: Fix the front door", desc: "Swap your headline|Reply to the people waiting on you|Write this week's post" },
+                    { label: "Week 2: Pick up the threads", desc: "Nudge the people who haven't replied|Reopen 3 quiet conversations|Write your next post" },
+                    { label: "Week 3: Give, then ask", desc: "Write someone a recommendation|Ask for one introduction|Write your third post" },
+                    { label: "Week 4: Make it a habit", desc: "Finish your About|Pick up 2 barely-started conversations|Ask 2 people for a recommendation" },
                   ].map((d, i) => (
                     <div key={i} style={{ background: DARK_CARD, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "20px 16px", textAlign: "center" }}>
                       <div style={{ width: 26, height: 26, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, background: BLUE_BRIGHT, color: WHITE, margin: "0 auto 12px" }}>{i + 1}</div>
@@ -2148,7 +2212,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                   ))}
                 </div>
                 <div style={{ textAlign: "center", marginTop: 36 }}>
-                  <p style={{ fontSize: 13, color: MUTED, marginBottom: 28, fontStyle: "italic" }}>Based on a real Gold Nugget report. Names and details removed.</p>
+                  <p style={{ fontSize: 13, color: MUTED, marginBottom: 28, fontStyle: "italic" }}>An example plan. Yours is built from your own reports.</p>
                   <a href="/?start=flow" style={{ ...primaryBtn, display: "inline-block", textDecoration: "none", padding: "14px 36px", fontSize: 16 }}>Find My Next Client →</a>
                 </div>
               </div>
@@ -2165,7 +2229,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                 <div className="fix-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
                   {[
                     { title: "Get your LinkedIn data", text: "Ask LinkedIn for a copy of your data. It's two clicks, and we show you where.", icon: <g><path d="M12 3v12" /><path d="M7 11l5 5 5-5" /><path d="M5 20h14" /></g> },
-                    { title: "Tell Nugget who you want", text: "Describe your ideal client and the problem you solve, in your own words.", icon: <g><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></g> },
+                    { title: "Tell Nugget who you help", text: "Answer three quick questions: what you do, who you help, and the problem you solve. Two minutes, zero homework.", icon: <g><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></g> },
                     { title: "Get your first reports", text: "See who to talk to, what to say, and where your next opportunity is hiding.", icon: <g><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></g> },
                     { title: "Start warm conversations", text: "Reach out to people who already know you. No cold pitches.", icon: <g><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z" /></g> },
                   ].map((s, i) => (
@@ -2215,7 +2279,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                       <div style={{ display: "flex", gap: 12, padding: "14px 16px", background: "#0c1a33", border: "1px solid #16305c", borderRadius: 10 }}>
                         <div style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, marginTop: 1, background: BLUE_BRIGHT, color: "#05203d" }}>1</div>
-                        <div style={{ fontSize: 13.5, lineHeight: 1.65, color: MUTED }}><strong style={{ color: WHITE }}>Basic</strong> — arrives within minutes. Drop it in right away — you can start with The Line-Up and The Field Report while you wait for the Complete email to arrive.</div>
+                        <div style={{ fontSize: 13.5, lineHeight: 1.65, color: MUTED }}><strong style={{ color: WHITE }}>Basic</strong> — arrives within minutes. Drop it in right away — you can start with The Open Door and The Line-Up while you wait for the Complete email to arrive.</div>
                       </div>
                       <div style={{ display: "flex", gap: 12, padding: "14px 16px", background: "#0c1a33", border: "1px solid #16305c", borderRadius: 10 }}>
                         <div style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, marginTop: 1, background: BLUE_BRIGHT, color: "#05203d" }}>2</div>
@@ -2343,7 +2407,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
               <div style={{ marginBottom: 0 }}>
                 <div style={{ textAlign: "center", marginBottom: 40 }}>
                   <div style={{ fontSize: 14, color: BLUE_BRIGHT, letterSpacing: "0.06em", textTransform: "uppercase", fontWeight: 700, marginBottom: 18 }}>What You Get</div>
-                                                    <h2 style={{ fontSize: 32, fontFamily: "Georgia, serif", fontWeight: 700, color: WHITE, marginBottom: 24 }}>3 free reports.<br />Unlock the other 5 to find your next client.</h2>
+                                                    <h2 style={{ fontSize: 32, fontFamily: "Georgia, serif", fontWeight: 700, color: WHITE, marginBottom: 24 }}>2 free reports.<br />Unlock the other 5 to find your next client.</h2>
                   <p style={{ fontSize: 14, color: MUTED, maxWidth: 500, margin: "0 auto" }}>
                     Every insight, every name, and every next step is unique to you.<br />This is <span style={{ color: WHITE, fontWeight: 700 }}>YOUR</span> data. These are <span style={{ color: WHITE, fontWeight: 700 }}>YOUR</span> people. This is <span style={{ color: WHITE, fontWeight: 700 }}>YOUR</span> pipeline.
                   </p>
@@ -2483,14 +2547,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                       <span style={{ display: "flex", alignItems: "center", height: 30, color: BLUE_BRIGHT, fontWeight: 700 }}>✓</span>
                       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                         <div style={{ display: "flex", alignItems: "center", height: 30, fontSize: 13, fontWeight: 700, color: WHITE, whiteSpace: "nowrap" }}>The Line-Up</div>
-                        <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Your network, sorted by role.</div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 9, flex: 1, minWidth: 140 }}>
-                      <span style={{ display: "flex", alignItems: "center", height: 30, color: BLUE_BRIGHT, fontWeight: 700 }}>✓</span>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <div style={{ display: "flex", alignItems: "center", height: 30, fontSize: 13, fontWeight: 700, color: WHITE, whiteSpace: "nowrap" }}>The Field Report</div>
-                        <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Who's in your network, and what it's worth.</div>
+                        <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Who's new, who's fading, and your pace.</div>
                       </div>
                     </div>
                     <button onClick={() => { const el = document.getElementById("upload-zone"); if (el) el.scrollIntoView({ behavior: "smooth" }); else window.location.href = "/?start=flow"; }} style={{ padding: "15px 34px", background: "transparent", border: `1px solid ${BLUE_BRIGHT}`, color: BLUE_BRIGHT, borderRadius: 8, fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, marginLeft: "auto", cursor: "pointer" }}>
@@ -2511,14 +2568,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                         <span style={{ display: "flex", alignItems: "center", height: 30, color: BLUE_BRIGHT, fontWeight: 700 }}>✓</span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", height: 30, fontSize: 13, fontWeight: 700, color: WHITE, whiteSpace: "nowrap" }}>The Line-Up</div>
-                          <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Your network, sorted by role.</div>
-                        </div>
-                      </div>
-                      <div style={{ display: "flex", gap: 9, flex: 1, minWidth: 140 }}>
-                        <span style={{ display: "flex", alignItems: "center", height: 30, color: BLUE_BRIGHT, fontWeight: 700 }}>✓</span>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <div style={{ display: "flex", alignItems: "center", height: 30, fontSize: 13, fontWeight: 700, color: WHITE, whiteSpace: "nowrap" }}>The Field Report</div>
-                          <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Who's in your network, and what it's worth.</div>
+                          <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4, textAlign: "left" }}>Who's new, who's fading, and your pace.</div>
                         </div>
                       </div>
                     </div>
@@ -2763,13 +2813,13 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
 </div>
                     </div>
                   ) : reports.gold ? (
-                    <><IntroBlock reportId="gold" /><ReportContent text={reports.gold} /></>
+                    <><IntroBlock reportId="gold" /><TabbedReport text={reports.gold} reportId="gold" /></>
                   ) : (!isBeta && !creditStatus?.includesGN) ? (
                     <div style={{ textAlign: "center", padding: "48px 32px" }}>
                       <div style={{ fontSize: 44, marginBottom: 16 }}>🏆</div>
                       <div style={{ fontSize: 22, fontFamily: "Georgia, serif", background: `linear-gradient(90deg, ${BLUE_BRIGHT}, ${BLUE_LIGHT})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginBottom: 10 }}>The Gold Nugget</div>
                       <p style={{ fontSize: 14, color: MUTED, marginBottom: 28, lineHeight: 1.7, maxWidth: 400, margin: "0 auto 28px" }}>
-                        Your complete BD action plan — prioritized targets, warm paths into companies, missed conversations that are still warm, and outreach sequences ready to go.<br /><br />
+                        Your BizDev Readiness Score, the people ready for a nudge, and a 30-day plan built from every report, one week at a time.<br /><br />
                         The free reports show you where the opportunity is. The Gold Nugget hands you a map to go get it.
                       </p>
                       <button style={{ padding: "12px 32px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }} onClick={goPricing}>See pricing and unlock →</button>
@@ -2803,20 +2853,14 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                             {/* Free report panels */}
                            {activeReport === "lineup" ? (
                 <>
-                  <LineUpReport connections={parsedData["Connections"] || []} />
-                  {!isBeta && !creditStatus?.canRun && (
-                    <div className="no-print" style={{ textAlign: "center", marginTop: 28 }}><button style={{ padding: "12px 28px", background: "transparent", border: `1px solid ${BLUE_BRIGHT}`, color: BLUE_BRIGHT, borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }} onClick={() => { setActiveReport("field"); window.scrollTo({ top: 0 }); }}>Next: The Field Report →</button></div>
-                  )}
-                </>
+                  <LineUpReport connections={parsedData["Connections"] || []} onNext={(id) => setActiveReport(id)} upgrade={(!isBeta && !creditStatus?.canRun) ? goPricing : null} />
+                                  </>
               ) : activeReport === "opendoor" ? (
                 <>
-{(hasFiles || parsedData["Invitations"]?.length > 0) ? <OpenDoorReport invitations={parsedData["Invitations"] || []} /> : (
+{(hasFiles || parsedData["Invitations"]?.length > 0) ? <OpenDoorReport invitations={parsedData["Invitations"] || []} onNext={(id) => setActiveReport(id)} /> : (
                     <div style={{ textAlign: "center", padding: "48px 32px", color: MUTED, fontSize: 14 }}>No invitations loaded yet — upload your LinkedIn data to see The Open Door.</div>
                   )}
-                  {!isBeta && !creditStatus?.canRun && (
-                    <div className="no-print" style={{ textAlign: "center", marginTop: 28 }}><button style={{ padding: "12px 28px", background: "transparent", border: `1px solid ${BLUE_BRIGHT}`, color: BLUE_BRIGHT, borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }} onClick={() => { setActiveReport("lineup"); window.scrollTo({ top: 0 }); }}>Next: The Line-Up →</button></div>
-                  )}
-                </>
+                                  </>
               ) : activeReport !== "gold" && (
                 <>
                   {generating === activeReport ? (
@@ -2835,7 +2879,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                             <button onClick={() => runReport("field")} disabled={!!generating} style={{ padding: "9px 18px", background: "transparent", border: `1px solid ${BLUE_BRIGHT}`, color: BLUE_BRIGHT, borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: generating ? "not-allowed" : "pointer" }}>Refresh with your latest data</button>
                           </div>
                         )}
-                        <ReportContent text={reports[activeReport]} />
+                        <TabbedReport text={reports[activeReport]} reportId={activeReport} onNext={(id) => setActiveReport(id)} />
                         {activeReport === "field" && !isBeta && !creditStatus?.canRun && (
                           <div className="no-print" style={{ background: DARK_CARD, border: "1px solid #b8892a", borderRadius: 20, padding: "32px 36px", marginTop: 28, display: "flex", flexDirection: "column", gap: 18 }}>
                             <span style={{ fontSize: 13, color: "#f2c14e", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Your next step</span>

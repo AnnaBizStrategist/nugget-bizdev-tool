@@ -3,7 +3,7 @@ import OnboardingShell, { ui } from "./OnboardingShell.jsx"
 import { readLinkedInFiles, basicReceived, completeReceived } from "./linkedinFiles.js"
 
 const BASIC_UNLOCKS =
-  "Unlocks: The Open Door, The Line-Up and The Field Report, plus the Gold reports: The Warm List, Hidden Nuggets and Inbound"
+  "Unlocks: The Open Door and The Line-Up, plus the Gold reports: The Warm List, Hidden Nuggets and Inbound"
 const COMPLETE_UNLOCKS = "Unlocks: The Outbound Report and The Gold Nugget"
 
 function StatusCard({ title, received, waitingNote, unlocks }) {
