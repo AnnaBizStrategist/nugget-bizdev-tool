@@ -1009,7 +1009,7 @@ const LINEUP_GROUPS = [
   { id: "d30", label: "Last 30 days", hint: "Brand new. The best time to say hello is now.", max: 30 },
   { id: "d90", label: "Last 3 months", hint: "Still fresh enough for an easy hello.", max: 91 },
   { id: "y1", label: "This past year", hint: "Worth a quick check-in if you never really talked.", max: 365 },
-  { id: "old", label: "More than a year", hint: "The long list. You'll only pick 3 from here.", max: Infinity },
+  { id: "old", label: "More than a year", hint: "The long list. Chip away at it: start with 2 or 3, then work through the rest over time.", max: Infinity },
 ];
 
 function LineUpReport({ connections, onNext, upgrade }) {
@@ -1057,7 +1057,7 @@ function LineUpReport({ connections, onNext, upgrade }) {
   const trendLine = {
     up: "You're meeting more people lately. Now make sure they hear from you.",
     flat: "A steady rhythm. The trick is turning new names into real conversations.",
-    down: "Fewer new connections lately. A few hellos a week keeps the door open.",
+    down: perWeek >= 1 ? "Fewer new connections lately. A few hellos a week keeps the door open." : "Fewer new connections lately. A couple of hellos a month keeps the door open.",
   }[trend];
   const paceText = perWeek >= 1 ? `About ${Math.round(perWeek)} new connection${Math.round(perWeek) === 1 ? "" : "s"} a week` : `About ${Math.max(1, Math.round(yearTotal / 12))} new connection${Math.round(yearTotal / 12) === 1 ? "" : "s"} a month`;
   const maxN = Math.max(1, ...months.map((m) => m.n));
@@ -1121,19 +1121,47 @@ function LineUpReport({ connections, onNext, upgrade }) {
     </div>
   );
 
-  const hello = groups.d30.length ? groups.d30.slice(0, 5) : groups.d90.slice(0, 5);
-  const old = groups.old.slice(-3);
-  const yearOf = (ts) => ts ? new Date(ts).getFullYear() : "a while back";
+  // The 5 newest people, from the freshest group that has anyone in it.
+  const helloSource = ["d30", "d90", "y1"].find((id) => groups[id].length) || "old";
+  const hello = groups[helloSource].slice(0, 5);
+  const monthOf = (ts) => ts ? new Date(ts).toLocaleDateString("en-CA", { month: "long" }) : "a while back";
+  const PROFILE_BITS = [
+    '[Their last post, or how long they\'ve been in business: "Congrats on 2 years! How\'s the adventure been so far?"]',
+    "[Mention their last post: what stuck with you, and ask them about it.]",
+    "[Their last post or their business anniversary: pick one and ask about it.]",
+  ];
+  const helloText = (p, i) => {
+    const days = p.ts ? (now - p.ts) / DAY : Infinity;
+    const open = days <= 91 ? `Hi ${p.first || "there"}, thanks for connecting!` : `Hi ${p.first || "there"}, we connected back in ${monthOf(p.ts)} and I never said a proper hello!`;
+    return `${open} ${PROFILE_BITS[i % PROFILE_BITS.length]}`;
+  };
+  const pattern = (t) => <p style={{ margin: "0 0 8px 32px", fontSize: 13.5, color: MUTED, lineHeight: 1.6 }}><span style={{ fontWeight: 600 }}>Pattern:</span> {t}</p>;
+  const tickRow = (label, size = 16) => (
+    <label style={{ display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ fontSize: size, fontWeight: 600, color: WHITE }}>{label}</span></label>
+  );
+  // Pace + 1: weekly for people who already connect weekly, monthly for everyone else.
+  const weekly = perWeek >= 1;
+  const monthly = yearTotal / 12;
+  const paceGoal = weekly ? `${Math.round(perWeek) + 1} new connections a week` : `${Math.max(1, Math.round(monthly)) + 1} new connections a month`;
+  const helloHead = helloSource === "d30" || helloSource === "d90" ? `Say hello to your ${hello.length === 1 ? "newest connection" : `${hello.length} newest connections`}` : `Say hello to the ${hello.length === 1 ? "person" : `${hello.length} people`} you connected with most recently`;
   const nowWhat = (
     <div>
       <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 15 minutes.</strong> Three small moves. Tick them off as you go.</p>
-      <label style={{ display: "flex", gap: 12, margin: "22px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Say hello to {hello.length || 5} of your newest connections</span></label>
-      <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>Connecting isn't the relationship. The first message is.</p>
-      {hello.map((p, i) => <div key={i} style={{ marginLeft: 32 }}><div style={{ fontSize: 13, color: MUTED, marginTop: 10 }}>To {p.name}:</div><MessageCard text={`Hi ${p.first || "there"}, thanks for connecting! What are you working on these days?`} /></div>)}
-      <label style={{ display: "flex", gap: 12, margin: "26px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Reconnect with 3 people from more than a year ago</span></label>
+      <div style={{ margin: "26px 0 6px", fontSize: 16, fontWeight: 700, color: WHITE }}>{helloHead}</div>
+      <p style={{ margin: "0 0 6px", fontSize: 14.5, color: MUTED }}>Connecting isn't the relationship. The first message is. Take 30 seconds on their profile, then make each one yours.</p>
+      {hello.map((p, i) => (
+        <div key={i} style={{ marginTop: 16 }}>
+          {tickRow(`To ${p.name}`, 15)}
+          <p style={{ margin: "4px 0 0 32px", fontSize: 13.5, color: MUTED }}>Connected {fmt(p.ts)}</p>
+          <div style={{ marginLeft: 32 }}><MessageCard text={helloText(p, i)} /></div>
+          {pattern("a proper hello → one real thing from their profile → let them talk.")}
+        </div>
+      ))}
+      <div style={{ margin: "26px 0 6px" }}>{tickRow("Reconnect with 3 people from more than a year ago")}</div>
       <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>Open "More than a year" and pick 3 you'd genuinely like to hear from. Here's an easy way back in:</p>
-      <div style={{ marginLeft: 32 }}><MessageCard text={`Hi [first name], we connected back in ${yearOf(old[0]?.ts)} and I realised we never properly caught up. How have things been with you?`} /></div>
-      <label style={{ display: "flex", gap: 12, margin: "26px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>Keep the door open: {Math.max(1, Math.round(perWeek)) + 1} new connections a week</span></label>
+      <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], we connected back in [year] and I realised we never properly caught up! [Their last post, or how long they've been in business.]"} /></div>
+      {pattern("own the gap → one real thing from their profile → let them talk.")}
+      <div style={{ margin: "26px 0 6px" }}>{tickRow(`Keep the door open: ${paceGoal}`)}</div>
       <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>That's your usual pace plus one. Small and steady beats a big push you can't keep up.</p>
       <CalendarButton spec="Nugget: say hello to new connections | 15 | 7 | 4" />
       {upgrade && (
@@ -1146,7 +1174,7 @@ function LineUpReport({ connections, onNext, upgrade }) {
     </div>
   );
 
-  return <TwoTabs found={found} nowWhat={nowWhat} goldLine="Your hellos are written and waiting" nextId="warm" onNext={onNext} />;
+  return <TwoTabs found={found} nowWhat={nowWhat} goldLine="Your hello starters are waiting" nextId="warm" onNext={onNext} />;
 }
 
 // ── The Open Door report ────────────────────────────────────────────────────
@@ -1311,6 +1339,12 @@ function OpenDoorReport({ invitations, onNext }) {
   );
   const patternLine = (t) => <p style={{ margin: "0 0 8px 32px", fontSize: 13.5, color: MUTED, lineHeight: 1.6 }}><span style={{ fontWeight: 600 }}>Pattern:</span> {t}</p>;
   const replyNotes = withNote.slice(0, 5);
+  // Three rotating starters. The specific part (their last post, or how long they've been in business) is theirs to fill in.
+  const STARTERS = [
+    { text: (n) => `Hi ${n}, thanks so much for your note! [Answer what they said.] [Mention their last post: what stuck with you, and ask them about it.]`, pattern: "thank them → answer what they said → pick up their last post." },
+    { text: (n) => `Hi ${n}, so good to hear from you! [Answer what they said.] [Check how long they've been in business. Just hit 2 years? "Congrats on 2 years! How's the adventure been so far?"]`, pattern: "warm hello → answer what they said → celebrate a milestone." },
+    { text: (n) => `Hi ${n}, your note made my day, thank you! [Answer what they said.] [Their last post or their business anniversary: pick one and ask about it.]`, pattern: "say how their note landed → answer what they said → one real thing from their profile." },
+  ];
   const steps = [replyNotes.length > 0, waiting.length > 0, nudge.length > 0, letGo.length > 0].filter(Boolean).length;
   const countWord = ["No", "One", "Two", "Three", "Four"][steps] || String(steps);
 
@@ -1328,8 +1362,9 @@ function OpenDoorReport({ invitations, onNext }) {
           {replyNotes.map((inv, i) => (
             <div key={i} style={{ marginTop: 16 }}>
               {tick(`To ${inv["From"]}`, false)}
-              <div style={{ marginLeft: 32 }}><MessageCard text={`Hi ${firstOf(inv["From"])}, thanks so much for your note, and sorry for the slow reply! [Answer what they said in a sentence.] What's keeping you busy these days?`} /></div>
-              {patternLine("thank them → answer what they actually said → one easy question.")}
+              <p style={{ margin: "6px 0 0 32px", fontSize: 13.5, color: MUTED, lineHeight: 1.6, fontStyle: "italic" }}>They said: "{(inv["Message"] || "").trim()}"</p>
+              <div style={{ marginLeft: 32 }}><MessageCard text={STARTERS[i % STARTERS.length].text(firstOf(inv["From"]))} /></div>
+              {patternLine(STARTERS[i % STARTERS.length].pattern)}
             </div>
           ))}
         </>
@@ -1339,8 +1374,8 @@ function OpenDoorReport({ invitations, onNext }) {
         <>
           <div style={{ margin: "28px 0 6px" }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
           <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Take 30 seconds on their profile first. A short, real hello beats a silent accept.</p>
-          <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], thanks for connecting! I noticed [one real thing from their profile]. What are you working on these days?"} /></div>
-          {patternLine("thank them → one real thing from their profile → one easy question.")}
+          <div style={{ marginLeft: 32 }}><MessageCard text={'Hi [first name], thanks for connecting! [Their last post, or how long they\'ve been in business: "Congrats on 2 years! How\'s the adventure been so far?"]'} /></div>
+          {patternLine("thank them → one real thing from their profile → let them talk.")}
         </>
       )}
 
@@ -2874,7 +2909,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
               {clearedNotice && (
                 <div className="no-print" style={{ background: BLUE_DEEP, border: `1px solid ${BORDER}`, borderRadius: 9, padding: "13px 18px", marginBottom: 16, fontSize: 13.5, color: WHITE }}>Your saved reports have been cleared from this browser.</div>
               )}
-              {reports[activeReport] || (activeReport === "opendoor" && (hasFiles || parsedData["Invitations"]?.length > 0)) ? (
+              {reports[activeReport] || (activeReport === "opendoor" && (hasFiles || parsedData["Invitations"]?.length > 0)) || (activeReport === "lineup" && connCount > 0) ? (
                 <div className="no-print" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
                                     <button onClick={() => printAs(`Nugget - ${activeReportMeta?.name || "Report"} - ${pdfDate()}`)} style={{ padding: "11px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, border: "none", color: WHITE, borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
                     <span>↓</span> Save as PDF
