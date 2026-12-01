@@ -119,6 +119,7 @@ const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two
 - Near the end, a "Book the rest" step, then one line on its own in this exact form: [[CALENDAR: event title | minutes | days from today | number of weekly blocks]] — e.g. [[CALENDAR: Nugget: reply to the rest | 15 | 7 | 1]].
 - After EVERY "> " message, add one line starting "Pattern: " that names the message's shape in a few words with arrows, e.g. "Pattern: pick up what they said → one real detail → a question only they can answer." Every message gets one, no exceptions.
 - Messages start with the other person (something they said, did, wrote or posted), never with what the founder sells. If the founder's work comes up at all, it's one short clause later on. Never "No agenda", "No pressure", "No pressure at all", "I'd genuinely love". Never end on a stock question anyone could be asked ("What's keeping you busy these days?", "How are things?", "What's the best thing that's happened in your work lately?"): the closing question must be about something specific to that person.
+- Vary how messages open. Never start every message the same way (e.g. "Marcus — …", "Priya — …"): mix "Hi Marcus," / "Marcus, …" / going straight into the point.
 - Step lines are plain and warm: say what the move is and why, like a friend pointing something out. Never give orders, never tell the founder what to decide, how to feel, or how to write it. Bad: "Say yes and give him something easy to work with." "Make it easy." "Take her seriously." Good: "Reply to Marcus Webb. He asked about a full session next year." "Reply to Priya Anand. She mentioned her Clients could use your help."
 - Never use "finally", "at last" or "about time", in steps or in messages ("finally putting it on the calendar" makes the founder sound like they were slacking).
 - Words the founder must never see: "ICP" (say "your ideal Client"), "pipeline", and any field or data name such as SENT_BY, _meta, top_connections, MESSAGE_COUNT. Never explain how you worked something out or which data you filtered; just give the finding.
@@ -178,6 +179,8 @@ ${FORMAT_2}
 
 DATA: Connections.top_connections is the founder's network ranked by relationship strength (messages, two-way, recency, invite notes, recommendations, endorsements). Fields: name, connected, messages, two_way, last_message, invite_note (+ invite_direction), recommendation_text (+ direction), endorsed_skills. Messages lists the founder's 1:1 threads with the last snippet and SENT_BY (who wrote last). Job titles and companies may be blank — never guess them, never invent them.
 
+Leave out anyone in _meta.in_hidden_nuggets (they're on the Hidden Nuggets Report; nobody appears in both), unless they wrote last and are waiting on a reply.
+
 FIRST, label each candidate's relationship in your head: Client, Prospect, Peer, Community, Friend, or Strategic partner, from what the messages actually say. A lot of messages because of a shared networking group, mastermind, or volunteer role (e.g. a group president, a fellow member) is COMMUNITY, not client fit — volume is not opportunity. Set those people aside.
 
 Pick exactly 15 people (fewer only if the data truly has fewer) who are worth a conversation for this founder's business, and sort each into ONE group:
@@ -186,7 +189,7 @@ Pick exactly 15 people (fewer only if the data truly has fewer) who are worth a 
 They wrote last (SENT_BY = THEM) and it's waiting. Open this group first. For each: **Name** · relationship label · how long it's been — then one line on why they matter, then their last message in a few words.
 
 ## Gone quiet · N
-A real conversation 3 to 12 months ago that stopped. Same per-person format (no last-message line).
+A real conversation that stopped more than 3 months ago, most recent first. Same per-person format (no last-message line).
 
 ## Barely started · N
 Only 1 or 2 messages ever, but a real reason to talk. Same format.
@@ -203,7 +206,7 @@ Then the [[GOLD: Your replies are written and waiting]] line at the end of part 
 - [ ] Reopen 3 quiet conversations — use ONLY people from your "Gone quiet" group. A written message for each, picking up the thread, not starting cold.
 - [ ] Pick up 2 barely-started conversations — use ONLY people from your "Barely started" group. A written message for each.
 All four steps are required, in this order, and each person appears in only one step. If a group is empty, skip that step and say so in one line.
-- [ ] Book the rest for next week — one line: the others can wait a few days, so put time on your calendar so they don't slip.
+- [ ] Book the rest for next week — one line naming only people who don't already have a message above: the others can wait a few days, so put time on your calendar so they don't slip.
 [[CALENDAR: Nugget: the rest of my Warm List | 15 | 7 | 1]]`,
 
     hidden: `You are an advocacy analyst. Generate "The Hidden Nuggets Report" — the people already in {{OWNER_NAME}}'s corner, and the one thing worth asking each of them. Give first, then ask. This is never one-way extraction.
@@ -215,6 +218,8 @@ ${SHARED_RULES}
 ${MESSAGE_DATA_CAUTION}
 
 ${FORMAT_2}
+
+Leave out everyone in _meta.on_the_warm_list: they're already on The Warm List, and nobody appears in both reports.
 
 A candidate must have a concrete advocacy signal: a written recommendation, an accepted skill endorsement, or an invite note. High message volume is NOT a qualifying signal. People who are clearly part of {{OWNER_NAME}}'s active inner circle or a shared group/community (lots of recent messages, group membership, an already-finished collaboration) are not "hidden" — leave them out. Never list {{OWNER_NAME}} as their own advocate. Never name a specific third party from message content as an introduction target. If there's been no contact in 12 months, say "reconnect first" and make the message a reconnect, not an ask. Never quote recommendation text — summarise it in your own words, and always say the direction plainly ("Holly wrote this about you" / "You wrote this about Holly"; if both, say both). Think silently: never show your reasoning, checks, or second thoughts in the output.
 
@@ -233,9 +238,9 @@ End part 1 with [[GOLD: Your asks are written and waiting]].
 
 ## Now what?
 **Your next 15 minutes.** Five small moves. Give first, then ask.
-Then a short paragraph in bold-free text starting "**Why we give first.**" — two or three warm sentences: nobody likes the person who only calls when they need a favour; show up first and the ask feels like the next step between two people who look out for each other.
+Then a short paragraph that starts with the bold words "**Why we give first.**" followed by two or three warm sentences: nobody likes the person who only calls when they need a favour; show up first and the ask feels like the next step between two people who look out for each other.
 - [ ] Give first: write a recommendation for one person from "Would vouch for you". Under the step write "Here's a starter you can make your own:", then a "To Name:" line and the starter ("> ").
-- [ ] Ask for one introduction — a written message to one person from "Could introduce you" that leads with what you can do for them.
+- [ ] Ask for one introduction — a written message to one person from "Could introduce you", asking them to introduce you to a kind of person (never a named third party), leading with what you can do for them. It must be an introduction ask, never a reply to an old conversation.
 - [ ] Suggest one collaboration — a written message that pitches the topic, not yourself.
 - [ ] Ask 2 people for a recommendation — a written message for each, reminding them of the real work you did together.
 - [ ] Book the rest: one ask a week, so nobody feels mass-asked.
@@ -992,6 +997,7 @@ function ReportContent({ text }) {
         if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: html.replace(/^[-•]\s/, "") }} /></div>;
         if (t === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
         if (t === "") return <div key={i} style={{ height: 6 }} />;
+        if (/^\*\*[^*]+\*\*\s*·/.test(t)) return <p key={i} style={{ fontSize: 15, margin: "30px 0 8px", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: html }} />;
         return <p key={i} style={{ fontSize: 15, margin: "12px 0", color: WHITE, lineHeight: 1.85 }} dangerouslySetInnerHTML={{ __html: html }} />;
       })}
     </div>
@@ -1923,6 +1929,11 @@ export default function App({ onboarded } = {}) {
             ) }
         : parsedData;
       const prepared = prepareData(dataForPrep, report.files, ownName, { client: icpClient, problem: icpProblem });
+      // Nobody appears on both The Warm List and Hidden Nuggets: hand each one the other's names.
+      const savedText = (id) => reports[id] || folderRef.current?.current?.reports?.[id]?.text || "";
+      const namesIn = (txt) => Array.from(new Set((txt.match(/^\*\*([^*]+)\*\*\s*·/gm) || []).map((m) => m.replace(/^\*\*|\*\*\s*·$/g, "").trim())));
+      if (reportId === "hidden" && savedText("warm")) prepared._meta = { ...(prepared._meta || {}), on_the_warm_list: namesIn(savedText("warm")) };
+      if (reportId === "warm" && savedText("hidden")) prepared._meta = { ...(prepared._meta || {}), in_hidden_nuggets: namesIn(savedText("hidden")) };
       const promptText = PROMPTS[reportId].replace(/{{OWNER_NAME}}/g, ownName);
       const rawResult = await callClaude(
         promptText,
