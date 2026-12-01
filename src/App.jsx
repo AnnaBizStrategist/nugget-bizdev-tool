@@ -349,7 +349,7 @@ A short welcome, 2-3 sentences in Anna's voice: what the data shows, make them f
 ## Your one big lever
 One sentence on the weakest area and why it matters.
 ## Ready for a nudge · N
-Up to 5 people the founder messaged on LinkedIn 4 weeks to 4 months ago, where the founder wrote last and they never replied, and who are not already on The Warm List. "- **Name** · You wrote [LAST_CONTACT_AGO]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If there are none, write only: "Nobody's waiting on a nudge right now. Nice." Never explain how you checked.
+List exactly the people in _meta.ready_for_a_nudge (already worked out for you; never add anyone). "- **Name** · You wrote [you_wrote]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If _meta.ready_for_a_nudge is empty, the heading is "## Ready for a nudge · 0" and the only line under it is: "Nobody's waiting on a nudge right now. Nice." Then leave nudges out of Week 2. Never explain how you checked.
 ## Your score, piece by piece
 Five lines: "**Network · X/20** — …", "**Profile · X/20** — …", "**Content · X/20** — …", "**Relationship · X/20** — …", "**Advocate · X/20** — …" (each X = that score ÷ 5, rounded, so they add up to the total). One specific sentence each, pointing to the report that fixes it. Network uses real numbers, e.g. "967 connections and about 4 new a month. You've messaged with 140 of them on LinkedIn, 31 in the last three months."
 Then one line: "We can only see LinkedIn messages, so calls, coffees and email don't count here. If you talk to people off LinkedIn, your real numbers are higher."
@@ -358,7 +358,7 @@ Then one line: "We can only see LinkedIn messages, so calls, coffees and email d
 ## Now what?
 **Your month, one week at a time.** About 30 minutes a week. Everything here comes from your reports, and every message is already written.
 Then a short paragraph starting "**DMs without the cringe.**" You're not pitching, you're picking up a thread. Start with them, not you. Ask one easy question. And if they don't reply, that's not a no, it's a busy week.
-Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — your headline options are on its Now what? tab." Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets). Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation; if a step needs an ask from one of them, make it an introduction ask instead.
+Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — Your three headline options are on its Now what? tab." After the dash, always a short full sentence starting with a capital letter. Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets). Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation; if a step needs an ask from one of them, make it an introduction ask instead.
 Never say when the rest of a group will happen ("five more next week") unless that exact step is in next week's section.
 Then: "### Put the whole month on your calendar" and the line [[CALENDAR: Nugget: this week's plan | 30 | 7 | 4 | Schedule my month →]]
 Then: "### See you in 30 days" — one line: run your next Nugget in about 30 days and watch your score move; request a fresh LinkedIn download a day before. Then the line [[CALENDAR: Run my next Nugget | 15 | 30 | 1 | Remind me to run it →]]`,
@@ -659,6 +659,11 @@ function messageStatsByName(messages, ownName = "") {
   return stats;
 }
 
+// Bold "**Name** · …" lines in a saved report = the people it lists.
+function namesInReport(txt) {
+  return Array.from(new Set(((txt || "").match(/^\*\*([^*]+)\*\*\s*·/gm) || []).map((m) => m.replace(/^\*\*|\*\*\s*·$/g, "").trim())));
+}
+
 // Safety net after the AI writes: swap the few words the prompts ban but the AI sometimes still uses.
 function cleanBannedWords(text) {
   return (text || "")
@@ -668,6 +673,7 @@ function cleanBannedWords(text) {
     .replace(/\bcuriosity\b/gi, "interest")
     .replace(/\bdelve into\b/gi, "dig into").replace(/\bdelve\b/gi, "dig")
     .replace(/\bFinally,\s+(\w)/g, (m, c) => c.toUpperCase()).replace(/\s+finally\b/g, "")
+    .replace(/\bcompare notes on\b/gi, "talk through").replace(/\bcompare notes\b/gi, "catch up")
     .replace(/\byour ICP\b/g, "your ideal Client").replace(/\bICP\b/g, "ideal Client");
 }
 
@@ -1006,7 +1012,26 @@ const CHIP_TARGETS = [
   { re: /^the open door/i, id: "opendoor", name: "The Open Door" },
   { re: /^the line-up/i, id: "lineup", name: "The Line-Up" },
 ];
-let pendingTab = null; // set by a link chip so the report it opens starts on its Now what? tab
+let pendingTab = null;   // set by a link chip so the report it opens starts on its Now what? tab
+let pendingFocus = null; // the plan step's words, so the opened report can scroll to its matching step
+
+const STOP = new Set("the a an and or to of for your you in on with from is are it its this that at by be as their they them".split(" "));
+const wordsOf = (t) => (t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+function focusMatchingStep(text) {
+  const want = new Set(wordsOf(text));
+  if (!want.size) return;
+  let best = null, bestScore = 0;
+  document.querySelectorAll("[data-step]").forEach((el) => {
+    if (!el.offsetParent) return; // hidden tab
+    const score = wordsOf(el.getAttribute("data-step")).filter((w) => want.has(w)).length;
+    if (score > bestScore) { best = el; bestScore = score; }
+  });
+  if (!best || bestScore < 2) return;
+  best.scrollIntoView({ behavior: "smooth", block: "center" });
+  const old = best.style.boxShadow;
+  best.style.transition = "box-shadow 0.4s"; best.style.boxShadow = `0 0 0 2px ${GOLD}`; best.style.borderRadius = "10px";
+  setTimeout(() => { best.style.boxShadow = old; }, 2600);
+}
 
 function plainText(s) { return (s || "").replace(/\*\*/g, "").replace(/\*/g, "").trim(); }
 function weeksFrom(text) {
@@ -1038,17 +1063,18 @@ function ReportContent({ text, onOpenReport }) {
   }
   // A step with two or more people gets a tick box per person (one person: the step's own tick box is enough).
   const multi = new Set();
-  let stepStart = 0, people = [];
+  let people = [];
   const flush = () => { if (people.length > 1) people.forEach((k) => multi.add(k)); people = []; };
   blocks.forEach((b, k) => {
     if (b.type !== "line") return;
     const t = b.text.trim();
-    if (t.startsWith("- [ ] ") || t.startsWith("## ") || t.startsWith("### ")) { flush(); stepStart = k; }
+    if (t.startsWith("- [ ] ") || t.startsWith("## ") || t.startsWith("### ")) { flush(); }
     else if (PERSON_LABEL.test(t)) people.push(k);
   });
   flush();
   let seenInStep = 0;
   let stepsSeen = 0;
+  let lastStep = "";
   return (
     <div style={{ lineHeight: 1.85 }}>
       {blocks.map((b, i) => {
@@ -1059,10 +1085,12 @@ function ReportContent({ text, onOpenReport }) {
         if (cal) return <CalendarButton key={i} spec={cal[1]} weeks={weeks} />;
         const chip = t.match(/^From\s+(.+?)\s*(?:—|–|-|:)\s+(.*)$/);
         const target = chip && CHIP_TARGETS.find((c) => c.re.test(chip[1]));
+        const stepForChip = lastStep;
+        const restText = chip ? chip[2].charAt(0).toUpperCase() + chip[2].slice(1) : "";
         if (target) return (
           <div key={i} style={{ margin: "4px 0 10px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
-            <button className="no-print" onClick={() => { if (onOpenReport) { pendingTab = "next"; onOpenReport(target.id); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } } }} style={{ minHeight: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${BLUE_BRIGHT}`, background: BLUE_BRIGHT + "1f", color: BLUE_LIGHT, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>From {target.name} →</button>
-            <span style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: inlineMd(chip[2]) }} />
+            <button className="no-print" onClick={() => { if (onOpenReport) { pendingTab = "next"; pendingFocus = `${stepForChip} ${restText}`; onOpenReport(target.id, { fromPlan: true }); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } } }} style={{ minHeight: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${BLUE_BRIGHT}`, background: BLUE_BRIGHT + "1f", color: BLUE_LIGHT, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>From {target.name} →</button>
+            <span style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: inlineMd(restText) }} />
           </div>
         );
         if (/^\[\[GOLD:.*\]\]$/i.test(t)) return null;
@@ -1086,7 +1114,7 @@ function ReportContent({ text, onOpenReport }) {
         }
         const html = inlineMd(line);
         if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14.5, flex: 1 }} dangerouslySetInnerHTML={{ __html: html.replace(/^\d+\./, "") }} /></div>;
-        if (line.startsWith("- [ ] ")) { seenInStep = 0; stepsSeen += 1; return <label key={i} style={{ display: "flex", gap: 12, ...(stepsSeen === 1 ? FIRST_STEP : STEP_GAP), marginBottom: 8, paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: html.replace(/^- \[ \] /, "") }} /></label>; }
+        if (line.startsWith("- [ ] ")) { seenInStep = 0; stepsSeen += 1; lastStep = plainText(line.replace(/^- \[ \] /, "")); return <label key={i} data-step={lastStep} style={{ display: "flex", gap: 12, ...(stepsSeen === 1 ? FIRST_STEP : STEP_GAP), marginBottom: 8, paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: html.replace(/^- \[ \] /, "") }} /></label>; }
         if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: html.replace(/^[-•]\s/, "") }} /></div>;
         if (t === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
         if (t === "") return <div key={i} style={{ height: 6 }} />;
@@ -1108,6 +1136,12 @@ const REPORT_SHORT = { opendoor: "The Open Door", lineup: "The Line-Up", warm: "
 
 function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
   const [tab, setTab] = useState(() => { const t = pendingTab; pendingTab = null; return t || "found"; });
+  useEffect(() => {
+    if (!pendingFocus) return;
+    const f = pendingFocus; pendingFocus = null;
+    const timer = setTimeout(() => focusMatchingStep(f), 250);
+    return () => clearTimeout(timer);
+  }, []);
   const tabStyle = (on) => ({ minHeight: 50, padding: "0 20px", background: "transparent", border: "none", borderBottom: `3px solid ${on ? GOLD : "transparent"}`, color: on ? WHITE : MUTED, fontSize: 16, fontWeight: on ? 700 : 500, cursor: "pointer", marginBottom: -1 });
   const go = (t) => { setTab(t); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { /* ignore */ } };
   return (
@@ -1790,6 +1824,7 @@ export default function App({ onboarded } = {}) {
     const [showExitModal,   setShowExitModal]  = useState(false);
   const [pdfSaveClicked,  setPdfSaveClicked] = useState(false);
   const [goldPrep,        setGoldPrep]       = useState(null);
+  const [backToPlanY,     setBackToPlanY]    = useState(null); // set when a Gold Nugget link chip opens another report
   const fileInputRef = useRef(null);
   const uploadRef    = useRef(null);
   const exitIntentShown = useRef(false);
@@ -1856,6 +1891,9 @@ export default function App({ onboarded } = {}) {
     }
     setFolderReady(true);
   };
+
+  // Back on The Gold Nugget by any route: the "Back to my plan" button has done its job.
+  useEffect(() => { if (activeReport === "gold") setBackToPlanY(null); }, [activeReport]);
 
   // Another tab on this browser saved a report: pick it up here too, so "Done" means done everywhere.
   useEffect(() => {
@@ -2024,7 +2062,7 @@ export default function App({ onboarded } = {}) {
       const prepared = prepareData(dataForPrep, report.files, ownName, { client: icpClient, problem: icpProblem });
       // Nobody appears on both The Warm List and Hidden Nuggets: hand each one the other's names.
       const savedText = (id) => reports[id] || folderRef.current?.current?.reports?.[id]?.text || "";
-      const namesIn = (txt) => Array.from(new Set((txt.match(/^\*\*([^*]+)\*\*\s*·/gm) || []).map((m) => m.replace(/^\*\*|\*\*\s*·$/g, "").trim())));
+      const namesIn = namesInReport;
       if (reportId === "hidden" && savedText("warm")) prepared._meta = { ...(prepared._meta || {}), on_the_warm_list: namesIn(savedText("warm")) };
       if (reportId === "warm" && savedText("hidden")) prepared._meta = { ...(prepared._meta || {}), in_hidden_nuggets: namesIn(savedText("hidden")) };
       const promptText = PROMPTS[reportId].replace(/{{OWNER_NAME}}/g, ownName);
@@ -2081,6 +2119,23 @@ export default function App({ onboarded } = {}) {
       }
       setGoldPrep(null);
       const data = prepareData(parsedData, ["Connections", "Messages"], ownName, { client: icpClient, problem: icpProblem });
+      // Ready for a nudge, worked out here: the founder wrote last, 4 weeks to 4 months ago, and they're not on The Warm List.
+      const onWarm = new Set(namesInReport(paidTexts.warm).map((n) => n.toLowerCase()));
+      const lastByPerson = {};
+      (parsedData["Messages"] || []).forEach((m) => {
+        const from = (m.FROM || m.From || "").trim(), to = (m.TO || m.To || "").trim();
+        if (!from || !to || to.includes(",")) return;
+        const mine = from.toLowerCase() === ownName.toLowerCase();
+        const other = mine ? to : from;
+        const ts = Date.parse(m.DATE || m.Date || "");
+        if (isNaN(ts)) return;
+        if (!lastByPerson[other] || ts > lastByPerson[other].ts) lastByPerson[other] = { ts, mine };
+      });
+      const nudges = Object.entries(lastByPerson)
+        .filter(([n, v]) => v.mine && Date.now() - v.ts >= 28 * 86400000 && Date.now() - v.ts <= 122 * 86400000 && !onWarm.has(n.toLowerCase()))
+        .sort((a, b) => b[1].ts - a[1].ts).slice(0, 5)
+        .map(([n, v]) => ({ name: n, you_wrote: agoText(v.ts) }));
+      data._meta = { ...(data._meta || {}), ready_for_a_nudge: nudges };
       const reportsContext = Object.entries(paidTexts)
         .map(([id, text]) => `=== ${REPORTS.find(r => r.id === id)?.name?.toUpperCase() || id.toUpperCase()} ===\n${text}`)
         .join("\n\n---\n\n");
@@ -3107,6 +3162,12 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                 <div style={{ fontSize: 13, color: MUTED }}>{activeReportMeta?.subtitle}</div>
               </div>
 
+              {backToPlanY !== null && activeReport !== "gold" && (
+                <div className="no-print" style={{ marginBottom: 18 }}>
+                  <button onClick={() => { const y = backToPlanY; pendingTab = "next"; setBackToPlanY(null); setActiveReport("gold"); setTimeout(() => { try { window.scrollTo({ top: y }); } catch (e) { /* ignore */ } }, 300); }} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${GOLD}`, background: "transparent", color: GOLD, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>← Back to my plan</button>
+                </div>
+              )}
+
               {/* Gold Nugget panel */}
                             {activeReport === "gold" && (
                 <>
@@ -3118,7 +3179,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
 </div>
                     </div>
                   ) : reports.gold ? (
-                    <><IntroBlock reportId="gold" /><TabbedReport key="gold" text={reports.gold} reportId="gold" onNext={(id) => setActiveReport(id)} footer={
+                    <><IntroBlock reportId="gold" /><TabbedReport key="gold" text={reports.gold} reportId="gold" onNext={(id, opts) => { if (opts?.fromPlan) setBackToPlanY(window.scrollY); setActiveReport(id); }} footer={
                       <div className="no-print" style={{ marginTop: 30 }}>
                         <button onClick={() => printAs(`Nugget - My 30-day plan - ${pdfDate()}`)} style={{ width: "100%", minHeight: 54, border: "none", borderRadius: 12, background: GOLD_GRAD, color: DARK, fontSize: 16, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer" }}>↓ Save my plan as a PDF</button>
                       </div>
