@@ -308,7 +308,7 @@ Short bold lead + one line each.
 ## What's working against you · N
 Short bold lead + one line each (plain reposts with no words of their own belong here if there are any).
 ## Your comments · N
-How many are very short (under 8 words) vs. real comments, then their single best comment summarised in your own words, and one line on why it works.
+How many are very short (under 8 words) vs. real comments — copy comments_in_file and comments_under_8_words from _meta.post_stats exactly, never count yourself — then their single best comment summarised in your own words, and one line on why it works.
 Then one line: "Built from your own posts and comments. LinkedIn doesn't include likes or views in your data, so we look at what you said, not how it performed."
 [[GOLD: Your next 3 posts are mapped out and waiting]]
 
@@ -318,7 +318,8 @@ Then one line: "Built from your own posts and comments. LinkedIn doesn't include
 - [ ] Make the one shift — the single most important change, with one short example ("> ").
 - [ ] Leave 3 real comments — on posts by people like their ideal Client. Recipe: agree or gently push back, add one thing from your own experience, end with a question.
 - [ ] Book the rest: your next 2 posts, one a week. Then "**Next week:**" on a line by itself and that opening line as its own "> " block; then "**The week after:**" on a line by itself and that opening line as its own "> " block.
-[[CALENDAR: Nugget: write my next post | 30 | 7 | 2]]`,
+[[CALENDAR: Nugget: write my next post | 30 | 7 | 2]]
+Stop after the calendar line. Add no other sections, messages to people, or notes: The Outbound Report is only about the founder's own posts and comments.`,
 
       gold: `You are Anna Ludwinowski, Business Foundation Strategist and founder of Nugget. Generate "The Gold Nugget": everything Nugget found, turned into one month the founder can actually follow. This is THE PLAN, not another list of people.
 
@@ -859,13 +860,17 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
       your_own_posts_last_90_days: in90.filter((x) => x.own).length,
       reposts_last_90_days: in90.filter((x) => !x.own).length,
       comments_last_90_days: comments.filter((t) => nowMs - t <= 90 * DAYMS).length,
+      comments_in_file: (parsedData["Comments"] || []).length,
+      comments_under_8_words: (parsedData["Comments"] || []).filter((x) => (x.Message || x.message || x.Comment || "").trim().split(/\s+/).filter(Boolean).length < 8).length,
       last_post: lastPost ? agoText(lastPost) : "no posts found",
       usual_pace: every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell",
       total_posts_in_file: shares.length,
     };
   }
   const recs = parsedData["Recommendations_Received"] || [];
-  if (recs.length) meta.already_wrote_you_a_recommendation = recs.map((x) => `${x["First Name"] || ""} ${x["Last Name"] || ""}`.trim()).filter(Boolean);
+  // Only Hidden Nuggets (reads Recommendations) and The Gold Nugget (reads just Connections + Messages) get this list.
+  const wantsRecs = fileKeys.includes("Recommendations_Received") || (fileKeys.length === 2 && fileKeys.includes("Connections") && fileKeys.includes("Messages"));
+  if (recs.length && wantsRecs) meta.already_wrote_you_a_recommendation = recs.map((x) => `${x["First Name"] || ""} ${x["Last Name"] || ""}`.trim()).filter(Boolean);
   if (icpData && (icpData.client || icpData.problem)) {
     meta.user_stated_icp = { ideal_client: icpData.client || "", problem_solved: icpData.problem || "" };
   }
