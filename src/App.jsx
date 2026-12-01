@@ -358,6 +358,7 @@ Then one line: "We can only see LinkedIn messages, so calls, coffees and email d
 **Your month, one week at a time.** About 30 minutes a week. Everything here comes from your reports, and every message is already written.
 Then a short paragraph starting "**DMs without the cringe.**" You're not pitching, you're picking up a thread. Start with them, not you. Ask one easy question. And if they don't reply, that's not a no, it's a busy week.
 Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — your headline options are on its Now what? tab." Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets). Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation; if a step needs an ask from one of them, make it an introduction ask instead.
+Never say when the rest of a group will happen ("five more next week") unless that exact step is in next week's section.
 Then: "### Put the whole month on your calendar" and the line [[CALENDAR: Nugget: this week's plan | 30 | 7 | 4 | Schedule my month →]]
 Then: "### See you in 30 days" — one line: run your next Nugget in about 30 days and watch your score move; request a fresh LinkedIn download a day before. Then the line [[CALENDAR: Run my next Nugget | 15 | 30 | 1 | Remind me to run it →]]`,
 
@@ -387,6 +388,22 @@ function parseScores(text) {
   const match = text.match(/<SCORES>([\s\S]*?)<\/SCORES>/);
   if (!match) return null;
   try { return JSON.parse(match[1].trim()); } catch { return null; }
+}
+
+// The "X/20" pieces are worked out here from the same scores as the big number, so they always add up to it.
+function fixScoreLines(text, scores) {
+  if (!scores) return text;
+  const keys = [["Network", "networkStrength"], ["Profile", "profileStrength"], ["Content", "contentStrength"], ["Relationship", "relationshipStrength"], ["Advocate", "advocateStrength"]];
+  const raw = keys.map(([, k]) => (Number(scores[k]) || 0) / 5);
+  const total = Math.round(keys.reduce((a, [, k]) => a + (Number(scores[k]) || 0), 0) / keys.length);
+  const pieces = raw.map(Math.floor);
+  let left = total - pieces.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && pieces[i] < 20) { pieces[i] += 1; left -= 1; } });
+  let out = text;
+  keys.forEach(([label], i) => {
+    out = out.replace(new RegExp(`\\*\\*${label}\\s*·\\s*\\d+\\s*/\\s*20\\*\\*`, "g"), `**${label} · ${pieces[i]}/20**`);
+  });
+  return out;
 }
 
 function stripScores(text) {
@@ -896,11 +913,11 @@ function googleCalUrl(title, minutes, details, start) {
   const end = new Date(start.getTime() + minutes * 60000);
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${calStamp(start)}/${calStamp(end)}&details=${encodeURIComponent(details)}`;
 }
-function downloadIcs(title, minutes, details, starts) {
+function downloadIcs(title, minutes, details, starts, perEvent) {
   const esc = (t) => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
   const events = starts.map((start, i) => {
     const end = new Date(start.getTime() + minutes * 60000);
-    return ["BEGIN:VEVENT", `UID:nugget-${Date.now()}-${i}@getnugget.ca`, `DTSTAMP:${calStamp(new Date())}`, `DTSTART:${calStamp(start)}`, `DTEND:${calStamp(end)}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(details)}`, "END:VEVENT"].join("\r\n");
+    return ["BEGIN:VEVENT", `UID:nugget-${Date.now()}-${i}@getnugget.ca`, `DTSTAMP:${calStamp(new Date())}`, `DTSTART:${calStamp(start)}`, `DTEND:${calStamp(end)}`, `SUMMARY:${esc(perEvent?.[i]?.title || title)}`, `DESCRIPTION:${esc(perEvent?.[i]?.details || details)}`, "END:VEVENT"].join("\r\n");
   });
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nugget//2.0//EN", ...events, "END:VCALENDAR"].join("\r\n");
   const blob = new Blob([ics], { type: "text/calendar" });
@@ -911,7 +928,7 @@ function downloadIcs(title, minutes, details, starts) {
 }
 
 // [[CALENDAR: Title | minutes | days ahead | repeat weeks | button label]]
-function CalendarButton({ spec }) {
+function CalendarButton({ spec, weeks }) {
   const parts = spec.split("|").map((x) => x.trim());
   const title = parts[0] || "Nugget outreach time";
   const minutes = parseInt(parts[1], 10) || 30;
@@ -920,6 +937,10 @@ function CalendarButton({ spec }) {
   const label = parts[4] || (repeat > 1 ? "Schedule my spots →" : "Schedule my spot →");
   const details = "Your Nugget plan: open getnugget.ca to see this week's steps and messages.";
   const starts = Array.from({ length: repeat }, (_, i) => nextWeekdayAt(daysAhead + i * 7));
+  // The Gold Nugget: each weekly event is that week's worksheet (its title and its 3 steps).
+  const perEvent = weeks && weeks.length >= repeat && repeat > 1
+    ? weeks.slice(0, repeat).map((w) => ({ title: `Nugget: ${w.title}`, details: `This week:\n${w.steps.map((x) => `- ${x}`).join("\n")}\n\nYour full plan: getnugget.ca` }))
+    : null;
   const [open, setOpen] = useState(false);
   const when = repeat > 1 ? `${repeat} blocks, one a week` : `a ${minutes}-minute block`;
   return (
@@ -928,8 +949,8 @@ function CalendarButton({ spec }) {
       {open && (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {repeat === 1 && <a href={googleCalUrl(title, minutes, details, starts[0])} target="_blank" rel="noreferrer" style={{ minHeight: 42, display: "inline-flex", alignItems: "center", padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Google Calendar ↗</a>}
-          {repeat > 1 && starts.map((st, i) => <a key={i} href={googleCalUrl(title, minutes, details, st)} target="_blank" rel="noreferrer" style={{ minHeight: 42, display: "inline-flex", alignItems: "center", padding: "0 14px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 13.5, fontWeight: 600, textDecoration: "none" }}>Google: week {i + 1} ↗</a>)}
-          <button onClick={() => downloadIcs(title, minutes, details, starts)} style={{ minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, background: "transparent", color: WHITE, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Outlook or Apple (download)</button>
+          {repeat > 1 && starts.map((st, i) => <a key={i} href={googleCalUrl(perEvent?.[i]?.title || title, minutes, perEvent?.[i]?.details || details, st)} target="_blank" rel="noreferrer" style={{ minHeight: 42, display: "inline-flex", alignItems: "center", padding: "0 14px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 13.5, fontWeight: 600, textDecoration: "none" }}>Google: week {i + 1} ↗</a>)}
+          <button onClick={() => downloadIcs(title, minutes, details, starts, perEvent)} style={{ minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, background: "transparent", color: WHITE, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Outlook or Apple (download)</button>
         </div>
       )}
       <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: MUTED }}>Add {when} to <strong style={{ color: WHITE }}>your own</strong> calendar. Just you, nobody else is invited.</p>
@@ -972,7 +993,31 @@ function inlineMd(line) {
 const PERSON_LABEL = /^To [^:]{1,80}:\s*$/;
 const PATTERN_LINE = /^[*_\s]*(the )?pattern:/i;
 
-function ReportContent({ text }) {
+const CHIP_TARGETS = [
+  { re: /^the warm list/i, id: "warm", name: "The Warm List" },
+  { re: /^(the )?hidden nuggets( report)?/i, id: "hidden", name: "Hidden Nuggets" },
+  { re: /^the inbound report/i, id: "inbound", name: "The Inbound Report" },
+  { re: /^the outbound report/i, id: "outbound", name: "The Outbound Report" },
+  { re: /^the open door/i, id: "opendoor", name: "The Open Door" },
+  { re: /^the line-up/i, id: "lineup", name: "The Line-Up" },
+];
+let pendingTab = null; // set by a link chip so the report it opens starts on its Now what? tab
+
+function plainText(s) { return (s || "").replace(/\*\*/g, "").replace(/\*/g, "").trim(); }
+function weeksFrom(text) {
+  const weeks = [];
+  let cur = null;
+  (text || "").split("\n").forEach((l) => {
+    const h = l.match(/^###\s+(Week\s*\d+.*)$/i);
+    if (h) { cur = { title: plainText(h[1]), steps: [] }; weeks.push(cur); return; }
+    if (/^##\s/.test(l) || /^###\s/.test(l)) { cur = null; return; }
+    if (cur && l.startsWith("- [ ] ")) cur.steps.push(plainText(l.replace(/^- \[ \] /, "")));
+  });
+  return weeks;
+}
+
+function ReportContent({ text, onOpenReport }) {
+  const weeks = weeksFrom(text);
   const lines = text.split("\n");
   const blocks = [];
   for (let i = 0; i < lines.length; i++) {
@@ -1006,7 +1051,15 @@ function ReportContent({ text }) {
         const line = b.text;
         const t = line.trim();
         const cal = t.match(/^\[\[CALENDAR:(.*)\]\]$/i);
-        if (cal) return <CalendarButton key={i} spec={cal[1]} />;
+        if (cal) return <CalendarButton key={i} spec={cal[1]} weeks={weeks} />;
+        const chip = t.match(/^From\s+(.+?)\s*(?:—|–|-|:)\s+(.*)$/);
+        const target = chip && CHIP_TARGETS.find((c) => c.re.test(chip[1]));
+        if (target) return (
+          <div key={i} style={{ margin: "4px 0 10px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+            <button className="no-print" onClick={() => { if (onOpenReport) { pendingTab = "next"; onOpenReport(target.id); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } } }} style={{ minHeight: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${BLUE_BRIGHT}`, background: BLUE_BRIGHT + "1f", color: BLUE_LIGHT, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>From {target.name} →</button>
+            <span style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: inlineMd(chip[2]) }} />
+          </div>
+        );
         if (/^\[\[GOLD:.*\]\]$/i.test(t)) return null;
         if (/^\[\[FA\]\]$/i.test(t) || t.includes("typebot.co/foundation-assessment")) return (
           <div key={i} className="no-print" style={{ marginTop: 34, border: `1px dashed ${BORDER}`, borderRadius: 12, padding: "18px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
@@ -1049,7 +1102,7 @@ const REPORT_ORDER = ["opendoor", "lineup", "warm", "hidden", "inbound", "outbou
 const REPORT_SHORT = { opendoor: "The Open Door", lineup: "The Line-Up", warm: "The Warm List", hidden: "Hidden Nuggets", inbound: "The Inbound Report", outbound: "The Outbound Report", gold: "The Gold Nugget" };
 
 function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
-  const [tab, setTab] = useState("found");
+  const [tab, setTab] = useState(() => { const t = pendingTab; pendingTab = null; return t || "found"; });
   const tabStyle = (on) => ({ minHeight: 50, padding: "0 20px", background: "transparent", border: "none", borderBottom: `3px solid ${on ? GOLD : "transparent"}`, color: on ? WHITE : MUTED, fontSize: 16, fontWeight: on ? 700 : 500, cursor: "pointer", marginBottom: -1 });
   const go = (t) => { setTab(t); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { /* ignore */ } };
   return (
@@ -1086,7 +1139,7 @@ function TabbedReport({ text, reportId, onNext, footer }) {
   const found = text.slice(0, m.index);
   const nowWhat = text.slice(m.index + m[0].length);
   const gold = (text.match(/\[\[GOLD:(.*?)\]\]/i) || [])[1];
-  return <TwoTabs found={<ReportContent text={found} />} nowWhat={<ReportContent text={nowWhat} />} goldLine={gold && gold.trim()} nextId={nextId} onNext={onNext} footer={footer} />;
+  return <TwoTabs found={<ReportContent text={found} onOpenReport={onNext} />} nowWhat={<ReportContent text={nowWhat} onOpenReport={onNext} />} goldLine={gold && gold.trim()} nextId={nextId} onNext={onNext} footer={footer} />;
 }
 
 // ── Upgrade CTA card (shown at the bottom of free reports) ────────────────────
@@ -2035,7 +2088,7 @@ export default function App({ onboarded } = {}) {
   isTest
 );
             const parsedScores = parseScores(fullText);
-      const cleanText    = cleanBannedWords(stripScores(fullText));
+      const cleanText    = fixScoreLines(cleanBannedWords(stripScores(fullText)), parsedScores);
       setReports(prev => ({ ...prev, gold: cleanText }));
       saveRunReport("gold", cleanText, false, { scores: parsedScores || null });
       if (!isBeta) {
@@ -3060,7 +3113,11 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
 </div>
                     </div>
                   ) : reports.gold ? (
-                    <><IntroBlock reportId="gold" /><TabbedReport text={reports.gold} reportId="gold" /></>
+                    <><IntroBlock reportId="gold" /><TabbedReport key="gold" text={reports.gold} reportId="gold" onNext={(id) => setActiveReport(id)} footer={
+                      <div className="no-print" style={{ marginTop: 30 }}>
+                        <button onClick={() => printAs(`Nugget - My 30-day plan - ${pdfDate()}`)} style={{ width: "100%", minHeight: 54, border: "none", borderRadius: 12, background: GOLD_GRAD, color: DARK, fontSize: 16, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer" }}>↓ Save my plan as a PDF</button>
+                      </div>
+                    } /></>
                   ) : (!isBeta && !creditStatus?.includesGN) ? (
                     <div style={{ textAlign: "center", padding: "48px 32px" }}>
                       <div style={{ fontSize: 44, marginBottom: 16 }}>🏆</div>
@@ -3121,7 +3178,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                             <button onClick={() => runReport("field")} disabled={!!generating} style={{ padding: "9px 18px", background: "transparent", border: `1px solid ${BLUE_BRIGHT}`, color: BLUE_BRIGHT, borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: generating ? "not-allowed" : "pointer" }}>Refresh with your latest data</button>
                           </div>
                         )}
-                        <TabbedReport text={reports[activeReport]} reportId={activeReport} onNext={(id) => setActiveReport(id)} />
+                        <TabbedReport key={activeReport} text={reports[activeReport]} reportId={activeReport} onNext={(id) => setActiveReport(id)} />
                         {activeReport === "field" && !isBeta && !creditStatus?.canRun && (
                           <div className="no-print" style={{ background: DARK_CARD, border: "1px solid #b8892a", borderRadius: 20, padding: "32px 36px", marginTop: 28, display: "flex", flexDirection: "column", gap: 18 }}>
                             <span style={{ fontSize: 13, color: "#f2c14e", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Your next step</span>
