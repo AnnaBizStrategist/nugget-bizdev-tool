@@ -650,6 +650,27 @@ function attachEndorsements(connections, endorsementsReceived) {
   });
 }
 
+// 2.0: who you actually talk to, per person (1:1 threads only; group chats are skipped)
+function messageStatsByName(messages, ownName = "") {
+  const stats = {};
+  if (!messages || !messages.length) return stats;
+  const ownLower = ownName.trim().toLowerCase();
+  messages.forEach((m) => {
+    const from = (m.FROM || m.From || "").trim();
+    const to   = (m.TO   || m.To   || "").trim();
+    if (!from || !to || to.includes(",")) return;
+    const fromMe = from.toLowerCase() === ownLower;
+    const other = (fromMe ? to : from).toLowerCase();
+    if (!other) return;
+    const ts = Date.parse(m.DATE || m.Date || "");
+    if (!stats[other]) stats[other] = { count: 0, sent: 0, received: 0, lastTs: 0 };
+    stats[other].count += 1;
+    if (fromMe) stats[other].sent += 1; else stats[other].received += 1;
+    if (!isNaN(ts) && ts > stats[other].lastTs) stats[other].lastTs = ts;
+  });
+  return stats;
+}
+
 function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
   const out  = {};
   const meta = {};
@@ -674,18 +695,63 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
         const role = categorizeRole(c["Position"] || "");
         roleDist[role] = (roleDist[role] || 0) + 1;
       });
-            // Anyone with an attached invite note, recommendation, or endorsement is a real signal
-      // worth surfacing to the model — never let an arbitrary file-order cutoff silently drop
-      // them from the sample (a connection with real engagement getting cut before a stranger
-      // with none is how the model ends up guessing someone "isn't a connection" when they are).
-      const hasSignal = (c) => !!(c["_inviteNote"] || c["_recommendationText"] || (c["_endorsedSkills"] && c["_endorsedSkills"].length));
-      const bySignalFirst = (arr) => arr.slice().sort((a, b) => (hasSignal(b) ? 1 : 0) - (hasSignal(a) ? 1 : 0));
-      const icpConns   = bySignalFirst(parsedData[k].filter((c) => ICP_RE.test(c["Position"] || ""))).slice(0, 60).map(slimConnection);
-      const otherConns = bySignalFirst(parsedData[k].filter((c) => !ICP_RE.test(c["Position"] || ""))).slice(0, 15).map(slimConnection);
+      // 2.0: LinkedIn exports no longer include titles (Dec 2026), so pick who the AI sees by
+      // relationship strength across EVERYONE: messages, two-way, recency, invite notes,
+      // recommendations and endorsements. Top 90 go to the AI.
+      const msgStats = messageStatsByName(parsedData["Messages"], ownName);
+      const DAY = 86400000;
+      const now = Date.now();
+      const keyOf = (c) => `${c["First Name"] || ""} ${c["Last Name"] || ""}`.trim().toLowerCase();
+      const scoreOf = (c) => {
+        const m = msgStats[keyOf(c)];
+        let s = 0;
+        if (m) {
+          s += Math.min(m.count, 30) * 2;
+          if (m.sent > 0 && m.received > 0) s += 15;
+          const age = now - m.lastTs;
+          if (age < 90 * DAY) s += 20; else if (age < 365 * DAY) s += 10;
+        }
+        if (c["_inviteNote"]) s += 10;
+        if (c["_recommendationText"]) s += 15;
+        if (c["_endorsedSkills"] && c["_endorsedSkills"].length) s += Math.min(c["_endorsedSkills"].length * 3, 15);
+        return s;
+      };
+      const ranked = parsedData[k].map((c) => ({ c, s: scoreOf(c) })).sort((a, b) => b.s - a.s);
+      let picked = ranked.filter((r) => r.s > 0).slice(0, 90);
+      if (picked.length < 20) {
+        const newest = ranked.filter((r) => r.s === 0)
+          .sort((a, b) => (Date.parse(b.c["Connected On"] || "") || 0) - (Date.parse(a.c["Connected On"] || "") || 0))
+          .slice(0, 20 - picked.length);
+        picked = picked.concat(newest);
+      }
+      const topConns = picked.map((r) => {
+        const m = msgStats[keyOf(r.c)];
+        const slim = slimConnection(r.c);
+        if (m) {
+          slim.messages = m.count;
+          slim.two_way = m.sent > 0 && m.received > 0;
+          if (m.lastTs) slim.last_message = new Date(m.lastTs).toISOString().slice(0, 10);
+        }
+        return slim;
+      });
+      const connectedWithin = (days) => parsedData[k].filter((c) => {
+        const t = Date.parse(c["Connected On"] || "");
+        return !isNaN(t) && now - t < days * DAY;
+      }).length;
+      const messagedEver = parsedData[k].filter((c) => msgStats[keyOf(c)]).length;
+      const messaged90 = parsedData[k].filter((c) => { const m = msgStats[keyOf(c)]; return m && now - m.lastTs < 90 * DAY; }).length;
       out[k] = {
-        _summary: { total, icp_count: parsedData[k].filter((c) => ICP_RE.test(c["Position"] || "")).length, role_distribution: roleDist },
-        icp_connections: icpConns,
-        other_sample: otherConns,
+        _summary: {
+          total,
+          new_last_30_days: connectedWithin(30),
+          new_last_90_days: connectedWithin(90),
+          new_last_12_months: connectedWithin(365),
+          messaged_on_linkedin_ever: messagedEver,
+          messaged_on_linkedin_last_90_days: messaged90,
+          icp_count: parsedData[k].filter((c) => ICP_RE.test(c["Position"] || "")).length,
+          role_distribution: roleDist,
+        },
+        top_connections: topConns,
       };
      } else if (k === "Messages") {
       const ownLower = ownName.trim().toLowerCase();
