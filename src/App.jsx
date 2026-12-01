@@ -109,7 +109,7 @@ Every ask needs a corresponding offer. Any time a section asks the founder to re
 
 const MESSAGE_DATA_CAUTION = `Message data: each Messages entry includes a SENT_BY field (YOU or THEM). Never attribute a personal detail mentioned in a SNIPPET — a pet, family member, hobby, or life event — to either party without checking SENT_BY first. If SENT_BY is YOU, the detail belongs to the founder, not the contact.`;
 const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two tabs):
-- Part 1 is "What we found". Use "## " section headings. Put a count in each heading where it makes sense, e.g. "## You owe them a reply · 4". Keep every section short: one or two lines per person or point. No walls of text.
+- Part 1 is "What Nugget found". Use "## " section headings. Put a count in each heading where it makes sense, e.g. "## You owe them a reply · 4". Keep every section short: one or two lines per person or point. No walls of text.
 - Somewhere in part 1, write exactly one line on its own: [[GOLD: short line for the gold button]] — e.g. [[GOLD: Your replies are written and waiting]].
 - Then write the line "## Now what?" on its own. Everything after it is the "Now what?" tab.
 - The Now what? tab opens with one line in bold giving an honest time, e.g. "**Your next 20 minutes.** Four small moves, in this order. Tick them off as you go."
@@ -122,6 +122,7 @@ const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two
 - Step lines are plain and warm: say what the move is and why, like a friend pointing something out. Never give orders, never tell the founder what to decide, how to feel, or how to write it. Bad: "Say yes and give him something easy to work with." "Make it easy." "Take her seriously." Good: "Reply to Marcus Webb. He asked about a full session next year." "Reply to Priya Anand. She mentioned her Clients could use your help."
 - Never use "finally", "at last" or "about time", in steps or in messages ("finally putting it on the calendar" makes the founder sound like they were slacking).
 - Words the founder must never see: "ICP" (say "your ideal Client"), "pipeline", and any field or data name such as SENT_BY, _meta, top_connections, MESSAGE_COUNT. Never explain how you worked something out or which data you filtered; just give the finding.
+- Dates: today's date is _meta.today. For "how long it's been", copy last_message_ago / LAST_CONTACT_AGO exactly as given. Never work out dates or time spans yourself.
 - No asterisks for italics. Use **bold** only for the opening time line and for people's names.
 - Do not add a "Next report" line; the app adds it.
 - Canadian/British spelling (colour, favour, organise). Capitalise "Client".
@@ -199,8 +200,9 @@ Then the [[GOLD: Your replies are written and waiting]] line at the end of part 
 ## Now what?
 **Your next 20 minutes.** (adjust if the numbers call for it)
 - [ ] Reply to everyone in "You owe them a reply" — a written reply for each (label + "> " message). Each reply responds to what they actually said.
-- [ ] Reopen 3 quiet conversations — a written message for each, picking up the thread, not starting cold.
-- [ ] Pick up 2 barely-started conversations — a written message for each.
+- [ ] Reopen 3 quiet conversations — use ONLY people from your "Gone quiet" group. A written message for each, picking up the thread, not starting cold.
+- [ ] Pick up 2 barely-started conversations — use ONLY people from your "Barely started" group. A written message for each.
+All four steps are required, in this order, and each person appears in only one step. If a group is empty, skip that step and say so in one line.
 - [ ] Book the rest for next week — one line: the others can wait a few days, so put time on your calendar so they don't slip.
 [[CALENDAR: Nugget: the rest of my Warm List | 15 | 7 | 1]]`,
 
@@ -630,6 +632,32 @@ function messageStatsByName(messages, ownName = "") {
   return stats;
 }
 
+// Safety net after the AI writes: swap the few words the prompts ban but the AI sometimes still uses.
+function cleanBannedWords(text) {
+  return (text || "")
+    .replace(/\s*\((?:[^()]*\b(?:SENT_BY|MESSAGE_COUNT|top_connections|_meta)\b[^()]*)\)/g, "")
+    .replace(/\bI'm curious\b/g, "I'm wondering").replace(/\bI am curious\b/g, "I'm wondering")
+    .replace(/\bCurious\b/g, "Wondering").replace(/\bcurious\b/g, "wondering")
+    .replace(/\bcuriosity\b/gi, "interest")
+    .replace(/\bdelve into\b/gi, "dig into").replace(/\bdelve\b/gi, "dig")
+    .replace(/\bFinally,\s+(\w)/g, (m, c) => c.toUpperCase()).replace(/\s+finally\b/g, "")
+    .replace(/\byour ICP\b/g, "your ideal Client").replace(/\bICP\b/g, "ideal Client");
+}
+
+// "6 months ago" worked out in code, so the AI never has to do date maths (it doesn't know today's date).
+function agoText(ts) {
+  if (!ts || isNaN(ts)) return "";
+  const days = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.round(days / 7)} weeks ago`;
+  if (days < 365) return `${Math.round(days / 30.4)} months ago`;
+  const months = Math.round(days / 30.4);
+  if (months < 24) return `${months} months ago`;
+  return `about ${Math.round(days / 365)} years ago`;
+}
+
 function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
   const out  = {};
   const meta = {};
@@ -689,7 +717,7 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
         if (m) {
           slim.messages = m.count;
           slim.two_way = m.sent > 0 && m.received > 0;
-          if (m.lastTs) slim.last_message = new Date(m.lastTs).toISOString().slice(0, 10);
+          if (m.lastTs) { slim.last_message = new Date(m.lastTs).toISOString().slice(0, 10); slim.last_message_ago = agoText(m.lastTs); }
         }
         return slim;
       });
@@ -743,6 +771,7 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
           WHO: who,
           MESSAGE_COUNT: v.count,
           LAST_CONTACT: v.lastDate,
+          LAST_CONTACT_AGO: agoText(v.lastTs),
           SNIPPET: v.snippet,
           SENT_BY: v.sentBy,
         }));
@@ -782,6 +811,7 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
     }
   });
 
+  meta.today = new Date().toISOString().slice(0, 10);
   if (icpData && (icpData.client || icpData.problem)) {
     meta.user_stated_icp = { ideal_client: icpData.client || "", problem_solved: icpData.problem || "" };
   }
@@ -970,7 +1000,7 @@ const PERSON_GAP = { borderTop: `1px solid ${BORDER}88`, marginTop: 22, paddingT
 const STEP_GAP = { borderTop: `1px solid ${BORDER}88`, marginTop: 34, paddingTop: 30 };
 const FIRST_STEP = { marginTop: 30 };
 
-// ── Two tabs (2.0): "What we found" / "Now what? ✦" ─────────────────────────────
+// ── Two tabs (2.0): "What Nugget found" / "Now what? ✦" ─────────────────────────────
 const REPORT_ORDER = ["opendoor", "lineup", "warm", "hidden", "inbound", "outbound", "gold"];
 const REPORT_SHORT = { opendoor: "The Open Door", lineup: "The Line-Up", warm: "The Warm List", hidden: "Hidden Nuggets", inbound: "The Inbound Report", outbound: "The Outbound Report", gold: "The Gold Nugget" };
 
@@ -981,7 +1011,7 @@ function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
   return (
     <div>
       <div className="no-print" role="tablist" style={{ display: "flex", gap: 4, borderBottom: `1px solid ${BORDER}`, marginBottom: 28 }}>
-        <button role="tab" aria-selected={tab === "found"} onClick={() => go("found")} style={tabStyle(tab === "found")}>What we found</button>
+        <button role="tab" aria-selected={tab === "found"} onClick={() => go("found")} style={tabStyle(tab === "found")}>What Nugget found</button>
         <button role="tab" aria-selected={tab === "next"} onClick={() => go("next")} style={tabStyle(tab === "next")}>Now what? ✦</button>
       </div>
       <div className={tab === "found" ? "" : "print-show"} style={{ display: tab === "found" ? "block" : "none" }}>
@@ -995,7 +1025,7 @@ function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
         {nowWhat}
         {footer}
         <div className="no-print" style={{ display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "space-between", alignItems: "center", marginTop: 32 }}>
-          <button onClick={() => go("found")} style={{ minHeight: 46, padding: "0 18px", border: `1px solid ${BORDER}`, borderRadius: 10, background: "transparent", color: MUTED, fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>← Back to what we found</button>
+          <button onClick={() => go("found")} style={{ minHeight: 46, padding: "0 18px", border: `1px solid ${BORDER}`, borderRadius: 10, background: "transparent", color: MUTED, fontSize: 14.5, fontWeight: 600, cursor: "pointer" }}>← Back to what Nugget found</button>
           {nextId && onNext && <button onClick={() => { onNext(nextId); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } }} style={{ minHeight: 52, padding: "0 26px", border: "none", borderRadius: 10, background: `linear-gradient(135deg, ${BLUE_MID}, #2f84d4)`, color: "#fff", fontSize: 16, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer" }}>Next: {REPORT_SHORT[nextId]} →</button>}
         </div>
       </div>
@@ -1891,7 +1921,7 @@ export default function App({ onboarded } = {}) {
         : parsedData;
       const prepared = prepareData(dataForPrep, report.files, ownName, { client: icpClient, problem: icpProblem });
       const promptText = PROMPTS[reportId].replace(/{{OWNER_NAME}}/g, ownName);
-      const result = await callClaude(
+      const rawResult = await callClaude(
         promptText,
       isTest ? slimDataForTest(prepared) : prepared,
       3,
@@ -1900,6 +1930,7 @@ export default function App({ onboarded } = {}) {
     );
     // The server starts a new run on this report when no run is open, so any
     // saved run is finished: it moves to Past runs (Step C1).
+    const result = cleanBannedWords(rawResult);
     const startsNewRun = needsCredit && !recover && Object.keys(creditStatus?.activeRunReports || {}).length === 0 && hasSavedRunReports(folderRef.current?.current);
     if (startsNewRun) { setReports(prev => ({ ...(prev.field ? { field: prev.field } : {}), [reportId]: result })); setScores(null); }
     else setReports(prev => ({ ...prev, [reportId]: result }));
@@ -1955,7 +1986,7 @@ export default function App({ onboarded } = {}) {
   isTest
 );
             const parsedScores = parseScores(fullText);
-      const cleanText    = stripScores(fullText);
+      const cleanText    = cleanBannedWords(stripScores(fullText));
       setReports(prev => ({ ...prev, gold: cleanText }));
       saveRunReport("gold", cleanText, false, { scores: parsedScores || null });
       if (!isBeta) {
