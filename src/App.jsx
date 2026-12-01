@@ -3106,8 +3106,13 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                     </div>
                   ) : (activeReport === "warm" && hasFiles && !parsedData["Messages"]?.length) ? (
                     <NeedFilePanel onAdd={goAddFiles} title="The Warm List reads your LinkedIn messages, and Nugget couldn't find them in this file." body="Check you uploaded the zip LinkedIn sent you (no need to unzip it), then add it again. Your other reports aren't affected." />
-                  ) : (doneEarlier(activeReport) || connCount === 0 || !hasFiles) ? (
+                  ) : (connCount === 0 || !hasFiles) ? (
                     <NeedFilePanel verb={doneEarlier(activeReport) ? "see" : "write"} onAdd={goAddFiles} />
+                  ) : doneEarlier(activeReport) ? (
+                    <div style={{ textAlign: "center", padding: "60px 32px" }}>
+                      <div style={{ width: 36, height: 36, border: `3px solid ${BORDER}`, borderTop: `3px solid ${BLUE_BRIGHT}`, borderRadius: "50%", animation: "spin 1s linear infinite", margin: "0 auto 16px" }} />
+                      <div style={{ color: MUTED, fontSize: 14 }}>Getting your {activeReportMeta?.name} ready…{generating ? ` (waiting for ${REPORTS.find(r => r.id === generating)?.name || "another report"} to finish)` : ""}</div>
+                    </div>
                   ) : (
                     <div style={{ textAlign: "center", padding: "60px 32px" }}>
                       <div style={{ fontSize: 38, marginBottom: 14 }}>📊</div>
