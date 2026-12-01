@@ -119,7 +119,8 @@ const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two
 - Near the end, a "Book the rest" step, then one line on its own in this exact form: [[CALENDAR: event title | minutes | days from today | number of weekly blocks]] — e.g. [[CALENDAR: Nugget: reply to the rest | 15 | 7 | 1]].
 - After EVERY "> " message, add one line starting "Pattern: " that names the message's shape in a few words with arrows, e.g. "Pattern: pick up what they said → one real detail → a question only they can answer." Every message gets one, no exceptions.
 - Messages start with the other person (something they said, did, wrote or posted), never with what the founder sells. If the founder's work comes up at all, it's one short clause later on. Never "No agenda", "No pressure", "No pressure at all", "I'd genuinely love". Never end on a stock question anyone could be asked ("What's keeping you busy these days?", "How are things?", "What's the best thing that's happened in your work lately?"): the closing question must be about something specific to that person.
-- Step lines are plain and warm: say what the move is and why. Never give orders or tell the founder how to feel ("Take her seriously.", "Say yes and make it easy for him.").
+- Step lines are plain and warm: say what the move is and why, like a friend pointing something out. Never give orders, never tell the founder what to decide, how to feel, or how to write it. Bad: "Say yes and give him something easy to work with." "Make it easy." "Take her seriously." Good: "Reply to Marcus Webb. He asked about a full session next year." "Reply to Priya Anand. She mentioned her Clients could use your help."
+- Never use "finally", "at last" or "about time", in steps or in messages ("finally putting it on the calendar" makes the founder sound like they were slacking).
 - Words the founder must never see: "ICP" (say "your ideal Client"), "pipeline", and any field or data name such as SENT_BY, _meta, top_connections, MESSAGE_COUNT. Never explain how you worked something out or which data you filtered; just give the finding.
 - No asterisks for italics. Use **bold** only for the opening time line and for people's names.
 - Do not add a "Next report" line; the app adds it.
@@ -930,6 +931,7 @@ function ReportContent({ text }) {
   });
   flush();
   let seenInStep = 0;
+  let stepsSeen = 0;
   return (
     <div style={{ lineHeight: 1.85 }}>
       {blocks.map((b, i) => {
@@ -953,7 +955,7 @@ function ReportContent({ text }) {
         }
         const html = inlineMd(line);
         if (line.match(/^\d+\./)) return <div key={i} style={{ display: "flex", gap: 12, margin: "14px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, fontWeight: 700, minWidth: 20, fontSize: 13 }}>{line.match(/^\d+/)[0]}.</span><p style={{ color: WHITE, margin: 0, fontSize: 14.5, flex: 1 }} dangerouslySetInnerHTML={{ __html: html.replace(/^\d+\./, "") }} /></div>;
-        if (line.startsWith("- [ ] ")) { seenInStep = 0; return <label key={i} style={{ display: "flex", gap: 12, ...STEP_GAP, marginBottom: 8, paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: html.replace(/^- \[ \] /, "") }} /></label>; }
+        if (line.startsWith("- [ ] ")) { seenInStep = 0; stepsSeen += 1; return <label key={i} style={{ display: "flex", gap: 12, ...(stepsSeen === 1 ? FIRST_STEP : STEP_GAP), marginBottom: 8, paddingLeft: 4, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} /><span style={{ color: WHITE, margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: html.replace(/^- \[ \] /, "") }} /></label>; }
         if (line.startsWith("- ") || line.startsWith("• ")) return <div key={i} style={{ display: "flex", gap: 10, margin: "12px 0", paddingLeft: 8 }}><span style={{ color: BLUE_BRIGHT, marginTop: 8, width: 5, height: 5, borderRadius: "50%", background: BLUE_BRIGHT, flexShrink: 0, display: "block" }} /><p style={{ color: WHITE, margin: 0, fontSize: 14.5 }} dangerouslySetInnerHTML={{ __html: html.replace(/^[-•]\s/, "") }} /></div>;
         if (t === "---") return <div key={i} style={{ height: 1, background: BORDER, margin: "22px 0" }} />;
         if (t === "") return <div key={i} style={{ height: 6 }} />;
@@ -965,7 +967,8 @@ function ReportContent({ text }) {
 
 // Now what? spacing: people inside a step get a faint divider; steps get a bigger gap.
 const PERSON_GAP = { borderTop: `1px solid ${BORDER}88`, marginTop: 22, paddingTop: 20 };
-const STEP_GAP = { marginTop: 46 };
+const STEP_GAP = { borderTop: `1px solid ${BORDER}88`, marginTop: 34, paddingTop: 30 };
+const FIRST_STEP = { marginTop: 30 };
 
 // ── Two tabs (2.0): "What we found" / "Now what? ✦" ─────────────────────────────
 const REPORT_ORDER = ["opendoor", "lineup", "warm", "hidden", "inbound", "outbound", "gold"];
@@ -1189,7 +1192,7 @@ function LineUpReport({ connections, onNext, upgrade }) {
   const nowWhat = (
     <div>
       <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 15 minutes.</strong> Three small moves. Tick them off as you go.</p>
-      <div style={{ ...STEP_GAP, marginBottom: 6, fontSize: 16, fontWeight: 700, color: WHITE }}>{helloHead}</div>
+      <div style={{ ...FIRST_STEP, marginBottom: 6, fontSize: 16, fontWeight: 700, color: WHITE }}>{helloHead}</div>
       <p style={{ margin: "0 0 6px", fontSize: 14.5, color: MUTED }}>Connecting isn't the relationship. The first message is. Take 30 seconds on their profile, then make each one yours.</p>
       {hello.map((p, i) => (
         <div key={i} style={i === 0 ? { marginTop: 18 } : PERSON_GAP}>
@@ -1374,7 +1377,7 @@ function OpenDoorReport({ invitations, onNext }) {
     </label>
   );
   const stepHead = (t, sub) => (
-    <div style={{ ...STEP_GAP, marginBottom: 6 }}>
+    <div style={{ ...FIRST_STEP, marginBottom: 6 }}>
       <div style={{ fontSize: 16, fontWeight: 700, color: WHITE }}>{t}</div>
       {sub && <p style={{ margin: "6px 0 0", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>{sub}</p>}
     </div>
@@ -1414,7 +1417,7 @@ function OpenDoorReport({ invitations, onNext }) {
 
       {waiting.length > 0 && (
         <>
-          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
+          <div style={{ ...(replyNotes.length ? STEP_GAP : FIRST_STEP), marginBottom: 6 }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
           <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Take 30 seconds on their profile first. A short, real hello beats a silent accept.</p>
           <div style={{ marginLeft: 32 }}><MessageCard text={'Hi [first name], thanks for connecting! [Their last post, or how long they\'ve been in business: "Congrats on 2 years! How\'s the adventure been so far?"]'} /></div>
           {patternLine("thank them → one real thing from their profile → let them talk.")}
@@ -1423,14 +1426,14 @@ function OpenDoorReport({ invitations, onNext }) {
 
       {nudge.length > 0 && (
         <>
-          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Give a gentle nudge to ${plural(nudge.length, "invite", "invites")} from 30 to 60 days ago`)}</div>
+          <div style={{ ...(replyNotes.length || waiting.length ? STEP_GAP : FIRST_STEP), marginBottom: 6 }}>{tick(`Give a gentle nudge to ${plural(nudge.length, "invite", "invites")} from 30 to 60 days ago`)}</div>
           <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>You can't message them yet, so show up instead: like or leave a thoughtful comment on one of their recent posts. It puts your name back in front of them.</p>
         </>
       )}
 
       {letGo.length > 0 && (
         <>
-          <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tick(`Let ${plural(letGo.length, "older invite", "older invites")} go`)}</div>
+          <div style={{ ...(replyNotes.length || waiting.length || nudge.length ? STEP_GAP : FIRST_STEP), marginBottom: 6 }}>{tick(`Let ${plural(letGo.length, "older invite", "older invites")} go`)}</div>
           <p style={{ margin: "0 0 10px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Anything over 60 days old isn't coming back. Withdrawing them keeps your list clean.</p>
           <div style={{ marginLeft: 32 }}>{tidyBtn}</div>
         </>
