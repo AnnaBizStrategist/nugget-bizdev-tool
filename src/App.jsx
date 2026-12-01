@@ -223,9 +223,9 @@ Pick 9 people (fewer only if the data truly has fewer), 3 per group, each person
 ## Could introduce you · N
 ## Could collaborate with you · N
 ## Would vouch for you · N
-(people who know the founder's work first-hand but haven't written a recommendation yet; never someone who already wrote one)
+(people who know the founder's work first-hand but haven't written a recommendation yet; never anyone in _meta.already_wrote_you_a_recommendation)
 
-For each person: **Name** · relationship label (Client, Past Client, Peer, Strategic partner…), then two short lines:
+For each person: **Name** · relationship label (use ONLY one of: Client, Past Client, Prospect, Peer, Community, Friend, Strategic partner), then two short lines:
 **Why they're in your corner:** the real signal, specific.
 **What you can offer them:** one specific, real thing grounded in their own data — never generic.
 No messages in part 1. Start part 1 with one short line: "Built from recommendations, endorsements and invite notes. It can't see coffee chats or phone calls."
@@ -234,12 +234,13 @@ End part 1 with [[GOLD: Your asks are written and waiting]].
 ## Now what?
 **Your next 15 minutes.** Five small moves. Give first, then ask.
 Then a short paragraph in bold-free text starting "**Why we give first.**" — two or three warm sentences: nobody likes the person who only calls when they need a favour; show up first and the ask feels like the next step between two people who look out for each other.
-- [ ] Give first: write a recommendation for one person from "Would vouch for you" — include a short starter they can make their own ("> ").
+- [ ] Give first: write a recommendation for one person from "Would vouch for you". Under the step write "Here's a starter you can make your own:", then a "To Name:" line and the starter ("> ").
 - [ ] Ask for one introduction — a written message to one person from "Could introduce you" that leads with what you can do for them.
 - [ ] Suggest one collaboration — a written message that pitches the topic, not yourself.
 - [ ] Ask 2 people for a recommendation — a written message for each, reminding them of the real work you did together.
 - [ ] Book the rest: one ask a week, so nobody feels mass-asked.
-[[CALENDAR: Nugget: one ask this week | 10 | 7 | 4]]`,
+[[CALENDAR: Nugget: one ask this week | 10 | 7 | 4]]
+All five steps are required, in this order, and each uses a different person. The introduction ask goes to someone from "Could introduce you"; the collaboration message to someone from "Could collaborate with you"; the 2 recommendation asks to people from "Would vouch for you". Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation: they already gave one. You can ask them for an introduction instead.`,
 
     inbound: `You are a LinkedIn profile strategist for solo founders. Generate "The Inbound Report": if this founder's ideal Client landed on their profile right now, would they stay or bounce?
 
@@ -339,7 +340,7 @@ A short welcome, 2-3 sentences in Anna's voice: what the data shows, make them f
 ## Your one big lever
 One sentence on the weakest area and why it matters.
 ## Ready for a nudge · N
-Up to 5 people the founder messaged on LinkedIn (SENT_BY = YOU, the founder wrote last) 4 weeks to 4 months ago who never replied, and who are not already on The Warm List. "- **Name** · You wrote [how long ago]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If there are none, write one line saying nobody's waiting on a nudge right now.
+Up to 5 people the founder messaged on LinkedIn 4 weeks to 4 months ago, where the founder wrote last and they never replied, and who are not already on The Warm List. "- **Name** · You wrote [LAST_CONTACT_AGO]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If there are none, write only: "Nobody's waiting on a nudge right now. Nice." Never explain how you checked.
 ## Your score, piece by piece
 Five lines: "**Network · X/20** — …", "**Profile · X/20** — …", "**Content · X/20** — …", "**Relationship · X/20** — …", "**Advocate · X/20** — …" (each X = that score ÷ 5, rounded, so they add up to the total). One specific sentence each, pointing to the report that fixes it. Network uses real numbers, e.g. "967 connections and about 4 new a month. You've messaged with 140 of them on LinkedIn, 31 in the last three months."
 Then one line: "We can only see LinkedIn messages, so calls, coffees and email don't count here. If you talk to people off LinkedIn, your real numbers are higher."
@@ -348,7 +349,7 @@ Then one line: "We can only see LinkedIn messages, so calls, coffees and email d
 ## Now what?
 **Your month, one week at a time.** About 30 minutes a week. Everything here comes from your reports, and every message is already written.
 Then a short paragraph starting "**DMs without the cringe.**" You're not pitching, you're picking up a thread. Start with them, not you. Ask one easy question. And if they don't reply, that's not a no, it's a busy week.
-Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — your headline options are on its Now what? tab." Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets).
+Then four sections, each "### Week N · short title", each with exactly 3 "- [ ] " steps. After each step add one short line naming where it comes from, e.g. "From The Inbound Report — your headline options are on its Now what? tab." Use the reports' real content: Week 1 fixes the front door (headline from Inbound, the replies owed from The Warm List, this week's post from Outbound by its opening line). Week 2 picks up the threads (nudge the people in "Ready for a nudge" — write each nudge here as its own "> " block with a "To Name:" label line before it; reopen quiet conversations from The Warm List; the next Outbound post by its opening line). Week 3 gives, then asks (Hidden Nuggets: write a recommendation, ask for an introduction; the third Outbound post by its opening line). Week 4 makes it a habit (finish the About from Inbound, barely-started conversations from The Warm List, ask 2 people for a recommendation from Hidden Nuggets). Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation; if a step needs an ask from one of them, make it an introduction ask instead.
 Then: "### Put the whole month on your calendar" and the line [[CALENDAR: Nugget: this week's plan | 30 | 7 | 4 | Schedule my month →]]
 Then: "### See you in 30 days" — one line: run your next Nugget in about 30 days and watch your score move; request a fresh LinkedIn download a day before. Then the line [[CALENDAR: Run my next Nugget | 15 | 30 | 1 | Remind me to run it →]]`,
 
@@ -812,6 +813,8 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
   });
 
   meta.today = new Date().toISOString().slice(0, 10);
+  const recs = parsedData["Recommendations_Received"] || [];
+  if (recs.length) meta.already_wrote_you_a_recommendation = recs.map((x) => `${x["First Name"] || ""} ${x["Last Name"] || ""}`.trim()).filter(Boolean);
   if (icpData && (icpData.client || icpData.problem)) {
     meta.user_stated_icp = { ideal_client: icpData.client || "", problem_solved: icpData.problem || "" };
   }
