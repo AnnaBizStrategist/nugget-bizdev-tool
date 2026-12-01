@@ -119,9 +119,11 @@ const FORMAT_2 = `2.0 REPORT FORMAT (follow exactly; the app turns this into two
 - Near the end, a "Book the rest" step, then one line on its own in this exact form: [[CALENDAR: event title | minutes | days from today | number of weekly blocks]] — e.g. [[CALENDAR: Nugget: reply to the rest | 15 | 7 | 1]].
 - After EVERY "> " message, add one line starting "Pattern: " that names the message's shape in a few words with arrows, e.g. "Pattern: pick up what they said → one real detail → a question only they can answer." Every message gets one, no exceptions.
 - Messages start with the other person (something they said, did, wrote or posted), never with what the founder sells. If the founder's work comes up at all, it's one short clause later on. Never "No agenda", "No pressure", "No pressure at all", "I'd genuinely love". Never end on a stock question anyone could be asked ("What's keeping you busy these days?", "How are things?", "What's the best thing that's happened in your work lately?"): the closing question must be about something specific to that person.
-- Vary how messages open. Never start every message the same way (e.g. "Marcus — …", "Priya — …"): mix "Hi Marcus," / "Marcus, …" / going straight into the point.
+- Vary how messages open. Never start two messages in a row the same way, and never use the "Name —" opening more than once in a report. Mix "Hi Marcus," / "Marcus, …" / going straight into the point with no name.
+- Keep every message to 3 or 4 short sentences (about 60 words at most). Never announce what the founder is building or growing ("I'm building out my practice", "I'm growing my roster", "I'm building my LinkedIn presence"): make the ask plainly, without the sales wrapper.
 - Step lines are plain and warm: say what the move is and why, like a friend pointing something out. Never give orders, never tell the founder what to decide, how to feel, or how to write it. Bad: "Say yes and give him something easy to work with." "Make it easy." "Take her seriously." Good: "Reply to Marcus Webb. He asked about a full session next year." "Reply to Priya Anand. She mentioned her Clients could use your help."
 - Never use "finally", "at last" or "about time", in steps or in messages ("finally putting it on the calendar" makes the founder sound like they were slacking).
+- Never mention people you left out or why ("already listed above, so not listed twice"). Every count in a heading must match the people actually listed under it.
 - Words the founder must never see: "ICP" (say "your ideal Client"), "pipeline", and any field or data name such as SENT_BY, _meta, top_connections, MESSAGE_COUNT. Never explain how you worked something out or which data you filtered; just give the finding.
 - Dates: today's date is _meta.today. For "how long it's been", copy last_message_ago / LAST_CONTACT_AGO exactly as given. Never work out dates or time spans yourself.
 - No asterisks for italics. Use **bold** only for the opening time line and for people's names.
@@ -228,7 +230,7 @@ Pick 9 people (fewer only if the data truly has fewer), 3 per group, each person
 ## Could introduce you · N
 ## Could collaborate with you · N
 ## Would vouch for you · N
-(people who know the founder's work first-hand but haven't written a recommendation yet; never anyone in _meta.already_wrote_you_a_recommendation)
+(people who already vouched for the founder in writing: they're in _meta.already_wrote_you_a_recommendation)
 
 For each person: **Name** · relationship label (use ONLY one of: Client, Past Client, Prospect, Peer, Community, Friend, Strategic partner), then two short lines:
 **Why they're in your corner:** the real signal, specific.
@@ -239,13 +241,13 @@ End part 1 with [[GOLD: Your asks are written and waiting]].
 ## Now what?
 **Your next 15 minutes.** Five small moves. Give first, then ask.
 Then a short paragraph that starts with the bold words "**Why we give first.**" followed by two or three warm sentences: nobody likes the person who only calls when they need a favour; show up first and the ask feels like the next step between two people who look out for each other.
-- [ ] Give first: write a recommendation for one person from "Would vouch for you". Under the step write "Here's a starter you can make your own:", then a "To Name:" line and the starter ("> ").
+- [ ] Give first: return the favour. Write a recommendation for one person from "Would vouch for you" (they wrote one for the founder). Under the step write "Here's a starter you can make your own:", then a "To Name:" line and the starter ("> ").
 - [ ] Ask for one introduction — a written message to one person from "Could introduce you", asking them to introduce you to a kind of person (never a named third party), leading with what you can do for them. It must be an introduction ask, never a reply to an old conversation.
 - [ ] Suggest one collaboration — a written message that pitches the topic, not yourself.
 - [ ] Ask 2 people for a recommendation — a written message for each, reminding them of the real work you did together.
 - [ ] Book the rest: one ask a week, so nobody feels mass-asked.
 [[CALENDAR: Nugget: one ask this week | 10 | 7 | 4]]
-All five steps are required, in this order, and each uses a different person. The introduction ask goes to someone from "Could introduce you"; the collaboration message to someone from "Could collaborate with you"; the 2 recommendation asks to people from "Would vouch for you". Never ask anyone in _meta.already_wrote_you_a_recommendation for a recommendation: they already gave one. You can ask them for an introduction instead.`,
+All five steps are required, in this order, and each uses a different person. The introduction ask goes to someone from "Could introduce you"; the collaboration message to someone from "Could collaborate with you". The 2 recommendation asks go ONLY to people who endorsed the founder and are NOT in _meta.already_wrote_you_a_recommendation. Before writing them, check each name against that list: anyone on it already gave a recommendation and must never be asked for one.`,
 
     inbound: `You are a LinkedIn profile strategist for solo founders. Generate "The Inbound Report": if this founder's ideal Client landed on their profile right now, would they stay or bounce?
 
