@@ -864,6 +864,18 @@ function CalendarButton({ spec }) {
   );
 }
 
+// Shown when a paid report needs the real LinkedIn file in this tab (Step C3).
+function NeedFilePanel({ verb, onAdd }) {
+  return (
+    <div style={{ textAlign: "center", padding: "60px 32px" }}>
+      <div style={{ fontSize: 38, marginBottom: 14 }}>📂</div>
+      <div style={{ color: WHITE, fontSize: 15.5, fontWeight: 600, marginBottom: 8, maxWidth: 440, marginLeft: "auto", marginRight: "auto" }}>To {verb} this report, Nugget needs your LinkedIn file again.</div>
+      <p style={{ color: MUTED, fontSize: 13.5, lineHeight: 1.7, maxWidth: 400, margin: "0 auto" }}>Your file is never stored, so it only lives in the tab you uploaded it in. Your saved reports stay right where they are.</p>
+      <button onClick={onAdd} style={{ marginTop: 20, padding: "10px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Add my LinkedIn file →</button>
+    </div>
+  );
+}
+
 function MessageCard({ text }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -1155,38 +1167,33 @@ function OpenDoorReport({ invitations, onNext }) {
     return Math.max(0, Math.floor((Date.now() - ts) / 86400000));
   };
 
-  const ageBadge = (days) => {
-    if (days === null) return null;
-    if (days < 30) return { label: "Fresh", color: BLUE_BRIGHT, bg: BLUE_BRIGHT + "22", border: BLUE_BRIGHT + "55" };
-    if (days <= 60) return { label: "Worth a nudge", color: BLUE_LIGHT, bg: BLUE_LIGHT + "1f", border: BLUE_LIGHT + "4d" };
-    return { label: "Consider letting go", color: MUTED, bg: MUTED + "14", border: MUTED + "55" };
-  };
 
-  const OpenDoorRow = ({ name, days, url, note, showBadge, isLast }) => {
-    const badge = showBadge ? ageBadge(days) : null;
-    return (
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, padding: "16px 18px", borderBottom: isLast ? "none" : `1px solid ${BORDER}`, background: DARK }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", marginBottom: note ? 4 : 0 }}>
-            <span className="print-dark" style={{ fontSize: 14, fontWeight: 700, color: WHITE }}>{name}</span>
-                        <span className="print-dark" style={{ fontSize: 13, color: MUTED }}>{days === null ? "" : `${days} day${days === 1 ? "" : "s"} ago`}</span>
-            {badge && (
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", padding: "2px 8px", borderRadius: 20, color: badge.color, background: badge.bg, border: `1px solid ${badge.border}` }}>{badge.label}</span>
-            )}
-          </div>
-          {note && (
-            <p style={{ fontSize: 15, fontStyle: "italic", color: WHITE, lineHeight: 1.65, margin: "5px 0 0", paddingLeft: 12, borderLeft: `2px solid ${BORDER}` }}>
-              "{note}"
-              <span style={{ display: "block", fontSize: 12.5, fontStyle: "normal", color: MUTED, marginTop: 4 }}>Reply to what they said.</span>
-            </p>
-          )}
+
+  // Rows: incoming notes are THEIR words (reply to them); outgoing notes are the user's own words.
+  const OpenDoorRow = ({ name, days, url, note, ownNote, isLast }) => (
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, padding: "16px 18px", borderBottom: isLast ? "none" : `1px solid ${BORDER}`, background: DARK }}>
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", marginBottom: (note || ownNote) ? 4 : 0 }}>
+          <span className="print-dark" style={{ fontSize: 14, fontWeight: 700, color: WHITE }}>{name}</span>
+          <span className="print-dark" style={{ fontSize: 13, color: MUTED }}>{days === null ? "" : `${days} day${days === 1 ? "" : "s"} ago`}</span>
         </div>
-        {!note && url && (
-          <a href={url} target="_blank" rel="noreferrer" style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: BLUE_LIGHT, textDecoration: "none", border: `1px solid ${BORDER}`, borderRadius: 7, padding: "7px 12px", whiteSpace: "nowrap" }}>View Profile ↗</a>
+        {note && (
+          <p style={{ fontSize: 15, fontStyle: "italic", color: WHITE, lineHeight: 1.65, margin: "5px 0 0", paddingLeft: 12, borderLeft: `2px solid ${BORDER}` }}>
+            "{note}"
+            <span style={{ display: "block", fontSize: 12.5, fontStyle: "normal", color: MUTED, marginTop: 4 }}>Reply to what they said.</span>
+          </p>
+        )}
+        {ownNote && (
+          <p style={{ fontSize: 14, color: MUTED, lineHeight: 1.6, margin: "5px 0 0", paddingLeft: 12, borderLeft: `2px solid ${BORDER}` }}>
+            <span style={{ fontWeight: 600 }}>Your note:</span> <span style={{ fontStyle: "italic" }}>"{ownNote}"</span>
+          </p>
         )}
       </div>
-    );
-  };
+      {url && (
+        <a href={url} target="_blank" rel="noreferrer" style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: BLUE_LIGHT, textDecoration: "none", border: `1px solid ${BORDER}`, borderRadius: 7, padding: "7px 12px", whiteSpace: "nowrap" }}>View Profile ↗</a>
+      )}
+    </div>
+  );
 
   const OpenDoorEmpty = ({ glyph, children }) => (
     <div style={{ textAlign: "center", padding: "40px 28px", border: `1px dashed ${BORDER}`, borderRadius: 10, background: DARK }}>
@@ -1195,104 +1202,166 @@ function OpenDoorReport({ invitations, onNext }) {
     </div>
   );
 
+  const ageOf = (inv) => daysAgo(inv["Sent At"]);
+  const withNote = incoming.filter((inv) => (inv["Message"] || "").trim());
+  const waiting  = incoming.filter((inv) => !(inv["Message"] || "").trim());
+  const fresh  = outgoing.filter((inv) => { const d = ageOf(inv); return d !== null && d < 30; });
+  const nudge  = outgoing.filter((inv) => { const d = ageOf(inv); return d !== null && d >= 30 && d <= 60; });
+  const letGo  = outgoing.filter((inv) => { const d = ageOf(inv); return d !== null && d > 60; });
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  const SectionHead = ({ title, count, gold }) => (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
+      <div style={{ width: 3, alignSelf: "stretch", background: gold ? GOLD : BLUE_BRIGHT, borderRadius: 2 }} />
+      <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: gold ? GOLD : BLUE_LIGHT }}>{title}</div>
+      {count !== undefined && <div style={{ fontSize: 12, color: MUTED }}>{count}</div>}
+    </div>
+  );
+  const Rows = ({ items, nameKey, urlKey, mine }) => (
+    <div style={{ border: `1px solid ${BORDER}`, borderRadius: 10, overflow: "hidden" }}>
+      {items.map((inv, i) => {
+        const msg = (inv["Message"] || "").trim();
+        return <OpenDoorRow key={i} name={inv[nameKey] || "—"} days={ageOf(inv)} url={inv[urlKey]} note={mine ? "" : msg} ownNote={mine ? msg : ""} isLast={i === items.length - 1} />;
+      })}
+    </div>
+  );
+  const OneLine = ({ children }) => (
+    <p style={{ fontSize: 15, lineHeight: 1.7, color: WHITE, margin: "0 0 14px" }}>{children}</p>
+  );
+  const tidyBtn = (
+    <a href="https://www.linkedin.com/mynetwork/invitation-manager/sent/" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Tidy up on LinkedIn ↗</a>
+  );
+  const section = { marginBottom: 36 };
+
   const found = (
     <div>
-      <div style={{ background: DARK_CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "18px 20px", marginBottom: 30, fontSize: 15, lineHeight: 1.7, color: WHITE }}>
+      <div style={{ background: DARK_CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "18px 20px", marginBottom: 22, fontSize: 15, lineHeight: 1.7, color: WHITE }}>
         Every name on this list has a LinkedIn profile sitting right there — recent posts, mutual connections, where they're based, what they studied. A 30-second look beats a generic <strong style={{ color: BLUE_LIGHT, fontWeight: 600 }}>"What are you working on these days?"</strong> every time.
       </div>
 
-      <div style={{ marginBottom: 36 }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
-          <div style={{ width: 3, alignSelf: "stretch", background: BLUE_BRIGHT, borderRadius: 2 }} />
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: BLUE_LIGHT }}>Incoming</div>
-          <div style={{ fontSize: 12, color: MUTED }}>{incoming.length} pending</div>
-        </div>
+      <p style={{ fontSize: 15.5, fontWeight: 700, color: BLUE_LIGHT, margin: "0 0 30px" }}>
+        {plural(withNote.length, "left you a note", "left you a note")} · {waiting.length} waiting on your yes · {nudge.length} worth a nudge
+      </p>
 
-        {incoming.length === 0 ? (
-          <OpenDoorEmpty glyph="✓">You're fully caught up — every invite in your inbox has been handled. That's rare.</OpenDoorEmpty>
-        ) : (
+      {incoming.length === 0 && (
+        <div style={section}><OpenDoorEmpty glyph="✓">You're fully caught up — every invite in your inbox has been handled. That's rare.</OpenDoorEmpty></div>
+      )}
+
+      {withNote.length > 0 && (
+        <div style={section}>
+          <SectionHead title="They left you a note" count={withNote.length} gold />
+          <OneLine>They took the time to write. Accepting isn't the finish line, it's the start: answer what they actually said.</OneLine>
+          <Rows items={withNote} nameKey="From" urlKey="inviterProfileUrl" />
+        </div>
+      )}
+
+      {waiting.length > 0 && (
+        <div style={section}>
+          <SectionHead title="Waiting on your yes" count={waiting.length} />
+          <OneLine>Before you accept, take 30 seconds on their profile. Anything you have in common? Mention it in a quick hello.</OneLine>
+          <Rows items={waiting} nameKey="From" urlKey="inviterProfileUrl" />
+        </div>
+      )}
+
+      <div style={section}>
+        <SectionHead title="Worth a nudge" count={nudge.length} />
+        {nudge.length > 0 ? (
           <>
-            <p style={{ fontSize: 15, lineHeight: 1.75, color: WHITE, marginBottom: 18 }}>
-              Accepting isn't the finish line — it's the start. Before you say yes, take a look at their profile: is there anything you have in common? Anything they've said or done that sparked your interest? Mention that. It's the difference between a name in your network and a relationship in motion — and it's the one step most people skip.
-            </p>
-            <div style={{ border: `1px solid ${BORDER}`, borderRadius: 10, overflow: "hidden" }}>
-              {incoming.map((inv, i) => (
-                <OpenDoorRow
-                  key={i}
-                  name={inv["From"] || "—"}
-                  days={daysAgo(inv["Sent At"])}
-                  url={inv["inviterProfileUrl"]}
-                  note={(inv["Message"] || "").trim()}
-                  showBadge={false}
-                  isLast={i === incoming.length - 1}
-                />
-              ))}
-            </div>
+            <OneLine>Invites you sent 30 to 60 days ago. Silence usually isn't a no, it's a busy week or a buried notification.</OneLine>
+            <Rows items={nudge} nameKey="To" urlKey="inviteeProfileUrl" mine />
           </>
+        ) : (
+          <OneLine><span style={{ color: MUTED }}>Nobody in this window right now.</span></OneLine>
         )}
       </div>
 
-      <div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 12 }}>
-          <div style={{ width: 3, alignSelf: "stretch", background: BLUE_BRIGHT, borderRadius: 2 }} />
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: BLUE_LIGHT }}>Outgoing</div>
-          <div style={{ fontSize: 12, color: MUTED }}>{outgoing.length} pending</div>
+      {fresh.length > 0 && (
+        <div style={section}>
+          <SectionHead title="Fresh" count={fresh.length} />
+          <OneLine>{plural(fresh.length, "invite", "invites")} sent in the last 30 days. Nothing to do yet.</OneLine>
         </div>
+      )}
 
-        {outgoing.length === 0 ? (
-          <OpenDoorEmpty glyph="→">Empty doesn't just mean you're caught up — it can also mean nothing's moving. A pipeline needs fresh water: aim to send a few new invites most weeks, not just when you happen to think of it. Reach for people who fit your ICP, or who work closely with people who do.</OpenDoorEmpty>
-        ) : (
-          <>
-            <p style={{ fontSize: 15, lineHeight: 1.75, color: WHITE, marginBottom: 18 }}>
-              Silence isn't usually a no — it's a missed notification, a busy week, a request that got buried. If it's been a month or more, a short nudge is worth sending. Past two months with nothing back, it's fair to let it go — a shorter list of live opportunities beats a long one of stale ones.
-            </p>
-            <div style={{ border: `1px solid ${BORDER}`, borderRadius: 10, overflow: "hidden" }}>
-              {outgoing.map((inv, i) => (
-                <OpenDoorRow
-                  key={i}
-                  name={inv["To"] || "—"}
-                  days={daysAgo(inv["Sent At"])}
-                  url={inv["inviteeProfileUrl"]}
-                  note={(inv["Message"] || "").trim()}
-                  showBadge={true}
-                  isLast={i === outgoing.length - 1}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+      {letGo.length > 0 && (
+        <div style={section}>
+          <SectionHead title="Ready to let go" count={letGo.length} />
+          <OneLine>{plural(letGo.length, "invite is", "invites are")} more than 60 days old. Withdrawing them keeps your list clean, and a short list of live invites beats a long one of stale ones.</OneLine>
+          {tidyBtn}
+        </div>
+      )}
+
+      {outgoing.length === 0 && (
+        <div style={section}><OpenDoorEmpty glyph="→">No invites out right now. Sending a few most weeks keeps new people coming in. Reach for people who fit your ideal Client, or who work closely with people who do.</OpenDoorEmpty></div>
+      )}
     </div>
   );
 
-  const withNote = incoming.filter((inv) => (inv["Message"] || "").trim()).slice(0, 5);
   const firstOf = (n) => (n || "").trim().split(/\s+/)[0] || "there";
-  const nudge = outgoing.filter((inv) => { const d = daysAgo(inv["Sent At"]); return d !== null && d >= 30 && d <= 60; });
-  const letGo = outgoing.filter((inv) => { const d = daysAgo(inv["Sent At"]); return d !== null && d > 60; });
-  const step = (t, sub) => (
-    <>
-      <label style={{ display: "flex", gap: 12, margin: "24px 0 6px", alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD }} /><span style={{ fontSize: 16, fontWeight: 600, color: WHITE }}>{t}</span></label>
-      {sub && <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>{sub}</p>}
-    </>
+  const tick = (label, bold = true) => (
+    <label style={{ display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
+      <input type="checkbox" style={{ width: 20, height: 20, marginTop: 3, accentColor: GOLD, flexShrink: 0 }} />
+      <span style={{ fontSize: bold ? 16 : 15, fontWeight: bold ? 600 : 600, color: WHITE }}>{label}</span>
+    </label>
   );
+  const stepHead = (t, sub) => (
+    <div style={{ margin: "28px 0 6px" }}>
+      <div style={{ fontSize: 16, fontWeight: 700, color: WHITE }}>{t}</div>
+      {sub && <p style={{ margin: "6px 0 0", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>{sub}</p>}
+    </div>
+  );
+  const patternLine = (t) => <p style={{ margin: "0 0 8px 32px", fontSize: 13.5, color: MUTED, lineHeight: 1.6 }}><span style={{ fontWeight: 600 }}>Pattern:</span> {t}</p>;
+  const replyNotes = withNote.slice(0, 5);
+  const steps = [replyNotes.length > 0, waiting.length > 0, nudge.length > 0, letGo.length > 0].filter(Boolean).length;
+  const countWord = ["No", "One", "Two", "Three", "Four"][steps] || String(steps);
+
   const nowWhat = (
     <div>
-      <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}><strong style={{ color: BLUE_LIGHT }}>Your next 10 to 15 minutes.</strong> Four small moves, in this order. Tick them off as you go.</p>
-      {withNote.length > 0 && (
+      <p style={{ fontSize: 16, lineHeight: 1.7, color: WHITE, margin: "0 0 8px" }}>
+        {steps === 0
+          ? <><strong style={{ color: BLUE_LIGHT }}>Nothing waiting on you.</strong> Every invite is handled. Come back after your next LinkedIn download.</>
+          : <><strong style={{ color: BLUE_LIGHT }}>Your next 10 to 15 minutes.</strong> {countWord} small move{steps === 1 ? "" : "s"}, in this order. Tick them off as you go.</>}
+      </p>
+
+      {replyNotes.length > 0 && (
         <>
-          {step(`Reply to the ${withNote.length} ${withNote.length === 1 ? "person" : "people"} who left you a note`, "They took the time to write. Accept, then answer what they actually said. Here's a start you can make your own:")}
-          {withNote.map((inv, i) => <div key={i} style={{ marginLeft: 32 }}><div style={{ fontSize: 13, color: MUTED, marginTop: 10 }}>To {inv["From"]}:</div><MessageCard text={`Hi ${firstOf(inv["From"])}, thanks so much for your note, and sorry for the slow reply! [Answer what they said in a sentence.] What's keeping you busy these days?`} /></div>)}
+          {stepHead(`Reply to the ${plural(replyNotes.length, "person", "people")} who left you a note`, "Accept, then answer what they actually said. Here's a start you can make your own:")}
+          {replyNotes.map((inv, i) => (
+            <div key={i} style={{ marginTop: 16 }}>
+              {tick(`To ${inv["From"]}`, false)}
+              <div style={{ marginLeft: 32 }}><MessageCard text={`Hi ${firstOf(inv["From"])}, thanks so much for your note, and sorry for the slow reply! [Answer what they said in a sentence.] What's keeping you busy these days?`} /></div>
+              {patternLine("thank them → answer what they actually said → one easy question.")}
+            </div>
+          ))}
         </>
       )}
-      {step(`Accept the rest and say hello${incoming.length ? ` (${incoming.length - withNote.length} waiting)` : ""}`, "Take 30 seconds on their profile first. A short, real hello beats a silent accept.")}
-      <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], thanks for connecting! I noticed [one real thing from their profile]. What are you working on these days?"} /></div>
-      {step(`Give a gentle nudge to ${nudge.length} invite${nudge.length === 1 ? "" : "s"} from 30 to 60 days ago`, "You can't message them yet, so show up instead: like or leave a thoughtful comment on one of their recent posts. It puts your name back in front of them.")}
-      {step(`Let ${letGo.length} older invite${letGo.length === 1 ? "" : "s"} go`, "Anything over 60 days old isn't coming back. Withdrawing them keeps your list clean.")}
-      <div style={{ marginLeft: 32 }}><a href="https://www.linkedin.com/mynetwork/invitation-manager/sent/" target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 42, padding: "0 16px", border: `1px solid ${BORDER}`, borderRadius: 8, color: WHITE, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>Tidy up on LinkedIn ↗</a></div>
+
+      {waiting.length > 0 && (
+        <>
+          <div style={{ margin: "28px 0 6px" }}>{tick(`Accept the ${plural(waiting.length, "other invite", "other invites")} and say hello`)}</div>
+          <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Take 30 seconds on their profile first. A short, real hello beats a silent accept.</p>
+          <div style={{ marginLeft: 32 }}><MessageCard text={"Hi [first name], thanks for connecting! I noticed [one real thing from their profile]. What are you working on these days?"} /></div>
+          {patternLine("thank them → one real thing from their profile → one easy question.")}
+        </>
+      )}
+
+      {nudge.length > 0 && (
+        <>
+          <div style={{ margin: "28px 0 6px" }}>{tick(`Give a gentle nudge to ${plural(nudge.length, "invite", "invites")} from 30 to 60 days ago`)}</div>
+          <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>You can't message them yet, so show up instead: like or leave a thoughtful comment on one of their recent posts. It puts your name back in front of them.</p>
+        </>
+      )}
+
+      {letGo.length > 0 && (
+        <>
+          <div style={{ margin: "28px 0 6px" }}>{tick(`Let ${plural(letGo.length, "older invite", "older invites")} go`)}</div>
+          <p style={{ margin: "0 0 10px 32px", fontSize: 14.5, color: MUTED, lineHeight: 1.6 }}>Anything over 60 days old isn't coming back. Withdrawing them keeps your list clean.</p>
+          <div style={{ marginLeft: 32 }}>{tidyBtn}</div>
+        </>
+      )}
     </div>
   );
 
-  return <TwoTabs found={found} nowWhat={nowWhat} goldLine={withNote.length ? "Your replies are written and waiting" : "Your next steps are ready"} nextId="lineup" onNext={onNext} />;
+  return <TwoTabs found={found} nowWhat={nowWhat} goldLine={replyNotes.length ? "Your reply starters are waiting" : "Your next steps are ready"} nextId="lineup" onNext={onNext} />;
 }
 
 // ── Score Reveal screen ───────────────────────────────────────────────────────
@@ -1576,6 +1645,19 @@ export default function App({ onboarded } = {}) {
     setFolderReady(true);
   };
 
+  // Another tab on this browser saved a report: pick it up here too, so "Done" means done everywhere.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (!folderKeyRef.current || e.key !== folderKeyRef.current) return;
+      folderRef.current = readFolder(folderKeyRef.current);
+      const saved = reportsFromFolder(folderRef.current);
+      setReports(prev => ({ ...prev, ...saved }));
+      if (folderRef.current?.current?.scores) setScores(prev => prev || folderRef.current.current.scores);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   // Keep a browser-only copy of the data behind the two calculated reports.
   useEffect(() => {
     if (!folderReady || isBeta) return;
@@ -1648,7 +1730,7 @@ export default function App({ onboarded } = {}) {
   useEffect(() => {
     if (recoverView.current !== activeReport) { recoverView.current = activeReport; recoverTried.current = {}; }
     if (step !== "reports" || generating || !PAID_FOUR.includes(activeReport)) return;
-    if (!doneEarlier(activeReport) || connCount === 0) return;
+    if (!doneEarlier(activeReport) || connCount === 0 || !hasFiles) return;
     if (!icpSubmitted) { setPendingReportId(activeReport); setShowICPModal(true); return; }
     if (recoverTried.current[activeReport]) return;
     recoverTried.current[activeReport] = true;
@@ -1708,7 +1790,8 @@ export default function App({ onboarded } = {}) {
     return;
   }
   if (generating) return;
-    if (!parsedData["Connections"]?.length) { setActiveReport(reportId); setStep("reports"); return; }
+    // Never write a paid report from the thin browser copy (Connections + Invitations only).
+    if (!hasFiles || !parsedData["Connections"]?.length) { setActiveReport(reportId); setStep("reports"); return; }
     if (!emailSubmitted) { setPendingReportId(reportId); setShowEmailModal(true); return; }
   if (!icpSubmitted && !icpDone) { setPendingReportId(reportId); setShowICPModal(true); return; }
   setGenerating(forGold ? "gold" : reportId); if (!forGold) { setActiveReport(reportId); setStep("reports"); } setError(null); setRetryMessage(null);
@@ -1756,7 +1839,7 @@ export default function App({ onboarded } = {}) {
 
   const generateGoldNugget = async ({ icpDone = false } = {}) => {
     if (generating) return;
-    if (!parsedData["Connections"]?.length) { setActiveReport("gold"); setStep("reports"); return; }
+    if (!hasFiles || !parsedData["Connections"]?.length) { setActiveReport("gold"); setStep("reports"); return; }
     if (!icpSubmitted && !icpDone) { setPendingReportId("gold"); setShowICPModal(true); return; }
     setGenerating("gold"); setActiveReport("gold"); setStep("reports"); setError(null); setRetryMessage(null);
     try {
@@ -1949,6 +2032,7 @@ const submitICP = () => {
   const scrollToUpload = () => {
     uploadRef.current?.scrollIntoView({ behavior: "smooth" });
   };
+  const goAddFiles = () => { setStep("upload"); setTimeout(() => scrollToUpload(), 50); };
 
   // ── Shared button styles ──
   const primaryBtn = {
@@ -2755,6 +2839,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
               
               <div style={{ padding: "14px 16px" }}>
                 <button style={{ width: "100%", padding: "10px 16px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => setStep("upload")}>← Back to Home</button>
+                <button style={{ width: "100%", marginTop: 10, padding: "9px 16px", background: "transparent", color: BLUE_LIGHT, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }} onClick={goAddFiles}>Add new LinkedIn files →</button>
                 {emailSubmitted && reportsReady > 0 && (
                   <div style={{ marginTop: 12, textAlign: "center" }}>
                     <button onClick={() => setShowClearConfirm(true)} disabled={!!generating} style={{ background: "transparent", border: "none", color: MUTED, fontSize: 11.5, textDecoration: "underline", textUnderlineOffset: 3, cursor: generating ? "not-allowed" : "pointer", opacity: 0.8 }}>Clear my saved reports</button>
@@ -2824,13 +2909,8 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                       </p>
                       <button style={{ padding: "12px 32px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }} onClick={goPricing}>See pricing and unlock →</button>
                     </div>
-                  ) : (priorReportsComplete && connCount === 0) ? (
-                    <div style={{ textAlign: "center", padding: "60px 32px" }}>
-                      <div style={{ fontSize: 38, marginBottom: 14 }}>📂</div>
-                      <div style={{ color: WHITE, fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Drop your LinkedIn file to generate this report.</div>
-                      <p style={{ color: MUTED, fontSize: 13.5, lineHeight: 1.7, maxWidth: 380, margin: "0 auto" }}>Your saved reports stay right where they are.</p>
-                      <button onClick={() => { setStep("upload"); setTimeout(() => scrollToUpload(), 50); }} style={{ marginTop: 20, padding: "10px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Drop my file →</button>
-                    </div>
+                  ) : (priorReportsComplete && !hasFiles) ? (
+                    <NeedFilePanel verb="write" onAdd={goAddFiles} />
                   ) : priorReportsComplete ? (
                     <div style={{ textAlign: "center", padding: "48px 32px" }}>
                       <div style={{ fontSize: 44, marginBottom: 16, fontFamily: "Georgia, serif", background: `linear-gradient(90deg, #E8A000, #f5c842)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", fontWeight: 700 }}>GN</div>
@@ -2908,13 +2988,8 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                       <p style={{ fontSize: 15.5, color: MUTED, lineHeight: 1.7, maxWidth: 440, margin: "0 auto 28px" }}>{activeReportMeta?.description}</p>
                       <button style={{ padding: "12px 32px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }} onClick={goPricing}>See pricing and unlock →</button>
                     </div>
-                  ) : (doneEarlier(activeReport) || connCount === 0) ? (
-                    <div style={{ textAlign: "center", padding: "60px 32px" }}>
-                      <div style={{ fontSize: 38, marginBottom: 14 }}>📂</div>
-                      <div style={{ color: WHITE, fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Drop your LinkedIn file to {doneEarlier(activeReport) ? "see" : "generate"} this report.</div>
-                      <p style={{ color: MUTED, fontSize: 13.5, lineHeight: 1.7, maxWidth: 380, margin: "0 auto" }}>Your saved reports stay right where they are.</p>
-                      <button onClick={() => { setStep("upload"); setTimeout(() => scrollToUpload(), 50); }} style={{ marginTop: 20, padding: "10px 24px", background: `linear-gradient(135deg, ${BLUE_MID}, ${BLUE_BRIGHT})`, color: WHITE, border: "none", borderRadius: 8, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Drop my file →</button>
-                    </div>
+                  ) : (doneEarlier(activeReport) || connCount === 0 || !hasFiles) ? (
+                    <NeedFilePanel verb={doneEarlier(activeReport) ? "see" : "write"} onAdd={goAddFiles} />
                   ) : (
                     <div style={{ textAlign: "center", padding: "60px 32px" }}>
                       <div style={{ fontSize: 38, marginBottom: 14 }}>📊</div>
