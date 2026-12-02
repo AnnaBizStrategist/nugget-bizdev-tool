@@ -142,7 +142,7 @@ ${SHARED_RULES}
 Format your response with these exact sections:
 
 ## Network Overview
-Open with the ICP framing: if _meta.user_stated_icp is present, briefly acknowledge it in your own words (e.g. "You told us your Ideal Client is...") so the founder knows Nugget used their actual answer, not a guess; if absent, fall back to Founders/Owners/CEOs as the lens. Then write exactly 4 short paragraphs, each 1-3 sentences:
+Open with the ICP framing: if _meta.user_stated_icp is present, briefly acknowledge it in your own words (e.g. "You told Nugget your Ideal Client is...") so the founder knows Nugget used their actual answer, not a guess; if absent, fall back to Founders/Owners/CEOs as the lens. Then write exactly 4 short paragraphs, each 1-3 sentences:
 1. The ICP framing itself (from above).
 2. The raw numbers: total connections, and what % / how many match that ICP.
 3. The qualification opportunity this represents.
@@ -257,12 +257,12 @@ ${SHARED_RULES}
 
 ${FORMAT_2}
 
-DATA: Profile (Headline, Summary, Industry), Skills (Name), Endorsements_Received (WHO, SKILL, DATE — accepted only), Positions (the founder's own roles, most recent first). _meta.user_stated_icp has what the founder told us: what_they_do, ideal_client, problem_solved. You cannot see their photo, banner, Featured section or profile views — never judge those.
+DATA: Profile (Headline, Summary, Industry), Skills (Name), Endorsements_Received (WHO, SKILL, DATE — accepted only), Positions (the founder's own roles, most recent first). _meta.user_stated_icp has what the founder told Nugget: what_they_do, ideal_client, problem_solved. You cannot see their photo, banner, Featured section or profile views — never judge those.
 
 Part 1, in this order:
 A first line: "**4 checks · X need attention · Y locked in.**"
-## You told us vs. your headline
-"**You told us:** " + their own words (from user_stated_icp; skip this section if absent), then "**Your headline says:** " + their headline, then one plain sentence naming the gap (or saying it's a match).
+## You told Nugget vs. your headline
+"**You told Nugget:** " + their own words (from user_stated_icp; skip this section if absent), then "**Your headline says:** " + their headline, then one plain sentence naming the gap (or saying it's a match).
 ## Headline · Needs attention (or Locked in)
 ## About · Needs attention (or Locked in)
 ## Skills · Needs attention (or Locked in)
@@ -270,7 +270,7 @@ A first line: "**4 checks · X need attention · Y locked in.**"
 Each check: one or two lines under "**What a prospect sees:**" — no fixes here (fixes live on Now what?). About: judge only what shows before "see more". Skills: use endorsement counts as proof (e.g. "14 people endorsed you for Pricing Strategy, but it sits at number 11"). Take every count from _meta.endorsements_per_skill exactly; never count yourself. Experience: name the specific role(s).
 ## Words your Clients use
 "**Already showing up:**" a few terms, then "**Worth adding:**" a few terms — our best guess at what they type when they're stuck. Say this once, here only.
-Then one line: "Built from your own profile, skills and experience. We can't see your photo, banner or Featured section, so those get a quick check on the next tab."
+Then one line: "Built from your own profile, skills and experience. Nugget can't see your photo, banner or Featured section, so those get a quick check on the next tab."
 [[GOLD: Your new headline is written and waiting]]
 
 ## Now what?
@@ -293,14 +293,14 @@ ${SHARED_RULES}
 
 ${FORMAT_2}
 
-DATA: Shares = the founder's own posts (Date, ShareCommentary = their words; an empty ShareCommentary means a plain repost with no words of their own). Comments = their comments on others' posts (Date, Message). _meta.user_stated_icp has what they told us. There are NO likes, views or engagement numbers in this data — never claim anything about performance or reach.
+DATA: Shares = the founder's own posts (Date, ShareCommentary = their words; an empty ShareCommentary means a plain repost with no words of their own). Comments = their comments on others' posts (Date, Message). _meta.user_stated_icp has what they told Nugget. There are NO likes, views or engagement numbers in this data — never claim anything about performance or reach.
 
 Honour their personal brand: personal posts (pets, chickens, family, hobbies) keep them memorable — always a strength, never a problem.
 
 Part 1, in this order:
 A first line: "**Signal strength: X/10 · N posts in the last 90 days (A yours, B reposts) · C comments in the last 90 days**", then one line on pace (their usual pace and when their last post was). Take every number and time from _meta.post_stats exactly (posts_last_90_days, your_own_posts_last_90_days, reposts_last_90_days, comments_last_90_days, last_post, usual_pace). Never count posts or work out dates yourself. If posts_last_90_days is 0, say so kindly and plainly.
 ## What your posts talked about
-"**You told us:** " their own words (skip if absent). Then one "- " line per topic with a count, marking what they sell ("· what you sell") and personal posts ("· keeps you memorable"). Then one plain sentence: how many of their own posts talk about what they sell.
+"**You told Nugget:** " their own words (skip if absent). Then one "- " line per topic with a count, marking what they sell ("· what you sell") and personal posts ("· keeps you memorable"). Then one plain sentence: how many of their own posts talk about what they sell.
 ## What a potential Client sees
 Two or three sentences, warm and honest.
 ## What's working · N
@@ -309,7 +309,7 @@ Short bold lead + one line each.
 Short bold lead + one line each (plain reposts with no words of their own belong here if there are any).
 ## Your comments · N
 How many are very short (under 8 words) vs. real comments — copy comments_in_file and comments_under_8_words from _meta.post_stats exactly, never count yourself — then their single best comment summarised in your own words, and one line on why it works.
-Then one line: "Built from your own posts and comments. LinkedIn doesn't include likes or views in your data, so we look at what you said, not how it performed."
+Then one line: "Built from your own posts and comments. LinkedIn doesn't include likes or views in your data, so Nugget looks at what you said, not how it performed."
 [[GOLD: Your next 3 posts are mapped out and waiting]]
 
 ## Now what?
@@ -352,7 +352,7 @@ One sentence on the weakest area and why it matters.
 List exactly the people in _meta.ready_for_a_nudge (already worked out for you; never add anyone). "- **Name** · You wrote [you_wrote]" only. Then one line: "Not a no, just a busy inbox. Their nudges are written and waiting in Week 2 of your plan." If _meta.ready_for_a_nudge is empty, the heading is "## Ready for a nudge · 0" and the only line under it is: "Nobody's waiting on a nudge right now. Nice." Then leave nudges out of Week 2. Never explain how you checked.
 ## Your score, piece by piece
 Five lines: "**Network · X/20** — …", "**Profile · X/20** — …", "**Content · X/20** — …", "**Relationship · X/20** — …", "**Advocate · X/20** — …" (each X = that score ÷ 5, rounded, so they add up to the total). One specific sentence each, pointing to the report that fixes it. Network uses real numbers, e.g. "967 connections and about 4 new a month. You've messaged with 140 of them on LinkedIn, 31 in the last three months."
-Then one line: "We can only see LinkedIn messages, so calls, coffees and email don't count here. If you talk to people off LinkedIn, your real numbers are higher."
+Then one line: "Nugget can only see LinkedIn messages, so calls, coffees and email don't count here. If you talk to people off LinkedIn, your real numbers are higher."
 [[GOLD: Your whole month is planned and waiting]]
 
 ## Now what?
@@ -382,7 +382,7 @@ const INTROS = {
 // ── Report caveats (static, shown above the intro card) ────────────────────────
 const CAVEATS = {
   field: `This report reflects your LinkedIn connections as of your last data export — if it's been a while since you downloaded it, recent connections may not be reflected yet. It's also built from your export data alone, so a few names here may already be people you've worked with.`,
-  warm: `A note on this list: it's built from your export data, so a few names might reflect an account that's gone quiet or inactive on LinkedIn — and if your recent conversations included voice messages, we can't read what was said, just that you talked.`,
+  warm: `A note on this list: it's built from your export data, so a few names might reflect an account that's gone quiet or inactive on LinkedIn — and if your recent conversations included voice messages, Nugget can't read what was said, just that you talked.`,
 };
 // ── Score utilities ───────────────────────────────────────────────────────────
 function parseScores(text) {
@@ -3261,7 +3261,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                                 <span style={{ fontSize: 15, lineHeight: 1.55, color: WHITE }}>“{icpProblem.trim()}”</span>
                               </div>
                             )}
-                            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: MUTED }}>{(icpClient.trim() || icpProblem.trim()) ? "That's what you told us. " : ""}The Warm List goes through your connections and ranks them by fit and by how long it's been since you spoke, so you know exactly who to message first.</p>
+                            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: MUTED }}>{(icpClient.trim() || icpProblem.trim()) ? "That's what you told Nugget. " : ""}The Warm List goes through your connections and ranks them by fit and by how long it's been since you spoke, so you know exactly who to message first.</p>
                             <button style={{ ...primaryBtn, width: "100%" }} onClick={goPricing}>Compare the options →</button>
                             <button style={{ width: "100%", padding: "10px 16px", background: "transparent", border: `1px solid ${BORDER}`, color: MUTED, borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }} onClick={() => { setActiveReport("opendoor"); window.scrollTo({ top: 0 }); }}>Back to my free reports</button>
                           </div>
