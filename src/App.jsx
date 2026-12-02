@@ -1656,7 +1656,7 @@ function ScoreReveal({ scores, onContinue }) {
   const getBar = s => {
     if (s >= 75) return { label: "Strong",        color: "#4ade80" };
     if (s >= 50) return { label: "Building",       color: BLUE_BRIGHT };
-    return         { label: "Room to Grow",        color: "#f87171" };
+    return         { label: "Room to Grow",        color: "#f2b84b" };
   };
 
   const tier = getTier(avg);
@@ -3163,8 +3163,8 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
               </div>
 
               {backToPlanY !== null && activeReport !== "gold" && (
-                <div className="no-print" style={{ marginBottom: 18 }}>
-                  <button onClick={() => { const y = backToPlanY; pendingTab = "next"; setBackToPlanY(null); setActiveReport("gold"); setTimeout(() => { try { window.scrollTo({ top: y }); } catch (e) { /* ignore */ } }, 300); }} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${GOLD}`, background: "transparent", color: GOLD, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>← Back to my plan</button>
+                <div className="no-print" style={{ position: "fixed", right: 24, bottom: 24, zIndex: 900 }}>
+                  <button onClick={() => { const y = backToPlanY; pendingTab = "next"; setBackToPlanY(null); setActiveReport("gold"); setTimeout(() => { try { window.scrollTo({ top: y }); } catch (e) { /* ignore */ } }, 300); }} style={{ minHeight: 48, padding: "0 22px", borderRadius: 999, border: "none", background: GOLD_GRAD, color: DARK, fontSize: 15, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer", boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>← Back to my plan</button>
                 </div>
               )}
 
