@@ -939,15 +939,18 @@ function downloadIcs(title, minutes, details, starts, perEvent) {
 }
 
 // [[CALENDAR: Title | minutes | days ahead | repeat weeks | button label]]
-function CalendarButton({ spec, weeks }) {
+function CalendarButton({ spec, weeks, steps }) {
   const parts = spec.split("|").map((x) => x.trim());
   const title = parts[0] || "Nugget outreach time";
   const minutes = parseInt(parts[1], 10) || 30;
   const daysAhead = parseInt(parts[2], 10) || 7;
   const repeat = Math.max(1, parseInt(parts[3], 10) || 1);
   const label = parts[4] || (repeat > 1 ? "Schedule my spots →" : "Schedule my spot →");
-  const details = "Your Nugget plan: open getnugget.ca to see this week's steps and messages.";
+  let details = "Your Nugget plan: open getnugget.ca to see this week's steps and messages.";
   const starts = Array.from({ length: repeat }, (_, i) => nextWeekdayAt(daysAhead + i * 7));
+  // Every event carries the report's own steps, so the reminder itself says what to do.
+  if (/run my next nugget/i.test(title)) details = "Time for your next Nugget:\n- Request a fresh copy of your LinkedIn data today (it can take up to a day to arrive)\n- Upload it at getnugget.ca and run your reports\n- See how your score moved";
+  else if (steps && steps.length) details = `Your steps:\n${steps.map((x) => `- ${x}`).join("\n")}\n\nYour reports: getnugget.ca`;
   // The Gold Nugget: each weekly event is that week's worksheet (its title and its 3 steps).
   const perEvent = weeks && weeks.length >= repeat && repeat > 1
     ? weeks.slice(0, repeat).map((w) => ({ title: `Nugget: ${w.title}`, details: `This week:\n${w.steps.map((x) => `- ${x}`).join("\n")}\n\nYour full plan: getnugget.ca` }))
@@ -1049,6 +1052,7 @@ function weeksFrom(text) {
 
 function ReportContent({ text, onOpenReport }) {
   const weeks = weeksFrom(text);
+  const allSteps = (text || "").split("\n").filter((l) => l.startsWith("- [ ] ")).map((l) => plainText(l.replace(/^- \[ \] /, "")));
   const lines = text.split("\n");
   const blocks = [];
   for (let i = 0; i < lines.length; i++) {
@@ -1083,7 +1087,7 @@ function ReportContent({ text, onOpenReport }) {
         const line = b.text;
         const t = line.trim();
         const cal = t.match(/^\[\[CALENDAR:(.*)\]\]$/i);
-        if (cal) return <CalendarButton key={i} spec={cal[1]} weeks={weeks} />;
+        if (cal) return <CalendarButton key={i} spec={cal[1]} weeks={weeks} steps={weeks.length ? null : allSteps} />;
         const chip = t.match(/^From\s+(.+?)\s*(?:—|–|-|:)\s+(.*)$/);
         const target = chip && CHIP_TARGETS.find((c) => c.re.test(chip[1]));
         const stepForChip = lastStep;
@@ -1375,7 +1379,11 @@ function LineUpReport({ connections, onNext, upgrade }) {
       {pattern("own the gap → one real thing from their profile → let them talk.")}
       <div style={{ ...STEP_GAP, marginBottom: 6 }}>{tickRow(`Keep the door open: ${paceGoal}`)}</div>
       <p style={{ margin: "0 0 6px 32px", fontSize: 14.5, color: MUTED }}>That's your usual pace plus one. Small and steady beats a big push you can't keep up.</p>
-      <CalendarButton spec="Nugget: say hello to new connections | 15 | 7 | 4" />
+      <CalendarButton spec="Nugget: say hello to new connections | 15 | 7 | 4" steps={[
+        hello.length ? `Say hello to ${hello.map((p) => p.name).join(", ")}` : "Say hello to your newest connections",
+        'Reconnect with 3 people from "More than a year"',
+        `Keep the door open: ${paceGoal}`,
+      ]} />
       {upgrade && (
         <div className="no-print" style={{ background: `linear-gradient(135deg, #1a1200, ${DARK_CARD})`, border: "1px solid #C9A84C", borderRadius: 16, padding: "24px 26px", marginTop: 28, display: "flex", flexDirection: "column", gap: 14 }}>
           <span style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 700, color: WHITE }}>You've got {people.length.toLocaleString()} names. Which 15 are worth a conversation right now?</span>
