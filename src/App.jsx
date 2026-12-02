@@ -1176,12 +1176,24 @@ function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
 
 // AI reports: the model writes "## Now what?" to start tab 2, and one [[GOLD: …]] line for the gold bar.
 function TabbedReport({ text, reportId, onNext, footer }) {
-  const m = text.match(/^##\s*Now what\??.*$/im);
+  // Find where "Now what?" starts. Forgiving: any heading style ("## Now what?", "**Now What:**", "# Now what"),
+  // and if the AI left the heading out, split just before the time line or the first tick-box step.
+  let m = text.match(/^[ \t]*(?:#{1,4}[ \t]*)?(?:\*\*)?[ \t]*Now what\b[^\n]*$/im);
+  let cutEnd = m ? m.index + m[0].length : -1;
+  let cutStart = m ? m.index : -1;
+  if (!m) {
+    const step = text.search(/^- \[ \] /m);
+    if (step > 0) {
+      const before = text.slice(0, step);
+      const timeLine = before.search(/^\*\*Your (next|month)[^\n]*$/im);
+      cutStart = cutEnd = timeLine >= 0 ? timeLine : step;
+    }
+  }
   const idx = REPORT_ORDER.indexOf(reportId);
   const nextId = idx >= 0 && idx < REPORT_ORDER.length - 1 ? REPORT_ORDER[idx + 1] : null;
-  if (!m) return <><ReportContent text={text} />{footer}</>;
-  const found = text.slice(0, m.index);
-  const nowWhat = text.slice(m.index + m[0].length);
+  if (cutStart < 0) return <><ReportContent text={text} />{footer}</>;
+  const found = text.slice(0, cutStart);
+  const nowWhat = text.slice(cutEnd);
   const gold = (text.match(/\[\[GOLD:(.*?)\]\]/i) || [])[1];
   return <TwoTabs found={<ReportContent text={found} onOpenReport={onNext} />} nowWhat={<ReportContent text={nowWhat} onOpenReport={onNext} />} goldLine={gold && gold.trim()} nextId={nextId} onNext={onNext} footer={footer} />;
 }
