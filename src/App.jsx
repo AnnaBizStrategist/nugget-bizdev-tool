@@ -1647,16 +1647,16 @@ function ScoreReveal({ scores, onContinue }) {
   const lowest = dims.reduce((a, b) => a.score < b.score ? a : b);
 
   const getTier = s => {
-    if (s >= 86) return { label: "BD Ready 🎯",          color: "#4ade80" };
+    if (s >= 86) return { label: "Striking Gold 🏆",     color: "#4ade80" };
     if (s >= 66) return { label: "Getting Warm 🔥",       color: BLUE_BRIGHT };
     if (s >= 41) return { label: "Building Momentum ⚡",  color: "#E8A000" };
-    return         { label: "Just Getting Started 🌱",    color: MUTED };
+    return         { label: "Untapped Gold ⛏️",          color: "#C9A84C" };
   };
 
   const getBar = s => {
     if (s >= 75) return { label: "Strong",        color: "#4ade80" };
     if (s >= 50) return { label: "Building",       color: BLUE_BRIGHT };
-    return         { label: "Needs Attention",     color: "#f87171" };
+    return         { label: "Room to Grow",        color: "#f87171" };
   };
 
   const tier = getTier(avg);
