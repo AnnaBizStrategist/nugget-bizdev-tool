@@ -659,6 +659,36 @@ function messageStatsByName(messages, ownName = "") {
   return stats;
 }
 
+// The AI sometimes "thinks out loud" about people it meant to leave out ("wait, he is", "skipping").
+// Drop those person entries and recount each "## Section · N" heading from what's actually listed.
+const LEAK = /\b(skipp(ed|ing)|wait,? (he|she|they)('s| is| are)?|not listed twice|already (listed|on|in) (the )?(warm list|hidden nuggets))\b|\((?:[^()]*\b(?:skip|skipping|skipped|hidden nuggets report|warm list)\b[^()]*)\)/i;
+function removeThinkingAloud(text) {
+  if (!text) return text;
+  const lines = text.split("\n");
+  const out = [];
+  let block = null; // current person block
+  const flush = () => { if (block) { if (!LEAK.test(block.join("\n"))) out.push(...block); block = null; } };
+  lines.forEach((line) => {
+    const t = line.trim();
+    const isPerson = /^\*\*[^*]+\*\*\s*·/.test(t);
+    const isBoundary = /^#{1,4}\s/.test(t) || t === "---" || t.startsWith("- [ ] ") || /^\[\[/.test(t);
+    if (isPerson) { flush(); block = [line]; return; }
+    if (isBoundary) { flush(); out.push(line); return; }
+    if (block) block.push(line); else out.push(line);
+  });
+  flush();
+  // Recount "## Heading · N" from the person lines under each heading.
+  const res = out.slice();
+  for (let i = 0; i < res.length; i++) {
+    const h = res[i].match(/^(##\s+.+?·\s*)(\d+)\s*$/);
+    if (!h) continue;
+    let n = 0;
+    for (let j = i + 1; j < res.length && !/^#{1,2}\s/.test(res[j].trim()); j++) if (/^\*\*[^*]+\*\*\s*·/.test(res[j].trim())) n++;
+    if (n > 0) res[i] = `${h[1]}${n}`;
+  }
+  return res.join("\n");
+}
+
 // Bold "**Name** · …" lines in a saved report = the people it lists.
 function namesInReport(txt) {
   return Array.from(new Set(((txt || "").match(/^\*\*([^*]+)\*\*\s*·/gm) || []).map((m) => m.replace(/^\*\*|\*\*\s*·$/g, "").trim())));
@@ -1175,7 +1205,8 @@ function TwoTabs({ found, nowWhat, goldLine, nextId, onNext, footer }) {
 }
 
 // AI reports: the model writes "## Now what?" to start tab 2, and one [[GOLD: …]] line for the gold bar.
-function TabbedReport({ text, reportId, onNext, footer }) {
+function TabbedReport({ text: rawText, reportId, onNext, footer }) {
+  const text = removeThinkingAloud(rawText);
   // Find where "Now what?" starts. Forgiving: any heading style ("## Now what?", "**Now What:**", "# Now what"),
   // and if the AI left the heading out, split just before the time line or the first tick-box step.
   let m = text.match(/^[ \t]*(?:#{1,4}[ \t]*)?(?:\*\*)?[ \t]*Now what\b[^\n]*$/im);
