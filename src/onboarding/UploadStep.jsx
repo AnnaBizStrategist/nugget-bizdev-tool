@@ -3,7 +3,7 @@ import OnboardingShell, { ui } from "./OnboardingShell.jsx"
 import { readLinkedInFiles, basicReceived, completeReceived } from "./linkedinFiles.js"
 
 const BASIC_UNLOCKS =
-  "Unlocks: The Open Door, The Line-Up and The Field Report, plus the Gold reports: The Warm List, Hidden Nuggets and Inbound"
+  "Unlocks: The Open Door and The Line-Up, plus the Gold reports: The Warm List, Hidden Nuggets and Inbound"
 const COMPLETE_UNLOCKS = "Unlocks: The Outbound Report and The Gold Nugget"
 
 function StatusCard({ title, received, waitingNote, unlocks }) {
@@ -166,12 +166,12 @@ export default function UploadStep({ initialFiles, onFiles, onDone, onSkip }) {
 
   let heading = "Drop in your LinkedIn files"
   let lead =
-    "LinkedIn sends two separate emails. The first one unlocks six of your eight reports, so drop it in as soon as it arrives. Nugget works out which file is which."
+    "LinkedIn sends two separate emails. The first one unlocks most of your reports, so drop it in as soon as it arrives. Nugget works out which file is which."
   if (basic && !complete) {
-    heading = "Six reports are ready for you"
-    lead = "Your Basic file is in. Start with your free reports now. The Complete file adds the last two when LinkedIn sends it."
+    heading = "Most of your reports are ready"
+    lead = "Your Basic file is in. Start with your free reports now. The Complete file adds The Outbound Report and The Gold Nugget when LinkedIn sends it."
   } else if (basic && complete) {
-    heading = "All eight reports are ready for you"
+    heading = "Your reports are ready for you"
     lead = "Both of your LinkedIn files are in. Your reports are ready whenever you are."
   }
 
