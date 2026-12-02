@@ -1123,7 +1123,7 @@ function ReportContent({ text, onOpenReport }) {
         const stepForChip = lastStep;
         const restText = chip ? chip[2].charAt(0).toUpperCase() + chip[2].slice(1) : "";
         if (target) return (
-          <div key={i} style={{ margin: "4px 0 10px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+          <div key={i} style={{ margin: "14px 0 18px 36px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
             <button className="no-print" onClick={() => { if (onOpenReport) { pendingTab = "next"; pendingFocus = `${stepForChip} ${restText}`; onOpenReport(target.id, { fromPlan: true }); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } } }} style={{ minHeight: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${BLUE_BRIGHT}`, background: BLUE_BRIGHT + "1f", color: BLUE_LIGHT, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>From {target.name} →</button>
             <span style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: inlineMd(restText) }} />
           </div>
