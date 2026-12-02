@@ -1030,7 +1030,8 @@ function focusMatchingStep(text) {
   best.scrollIntoView({ behavior: "smooth", block: "center" });
   const old = best.style.boxShadow;
   best.style.transition = "box-shadow 0.4s"; best.style.boxShadow = `0 0 0 2px ${GOLD}`; best.style.borderRadius = "10px";
-  setTimeout(() => { best.style.boxShadow = old; }, 2600);
+  // Stay on long enough to read the step, then fade out slowly.
+  setTimeout(() => { best.style.transition = "box-shadow 1.6s ease-out"; best.style.boxShadow = old || "0 0 0 2px transparent"; }, 8000);
 }
 
 function plainText(s) { return (s || "").replace(/\*\*/g, "").replace(/\*/g, "").trim(); }
@@ -3164,7 +3165,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
 
               {backToPlanY !== null && activeReport !== "gold" && (
                 <div className="no-print" style={{ position: "fixed", right: 24, bottom: 24, zIndex: 900 }}>
-                  <button onClick={() => { const y = backToPlanY; pendingTab = "next"; setBackToPlanY(null); setActiveReport("gold"); setTimeout(() => { try { window.scrollTo({ top: y }); } catch (e) { /* ignore */ } }, 300); }} style={{ minHeight: 48, padding: "0 22px", borderRadius: 999, border: "none", background: GOLD_GRAD, color: DARK, fontSize: 15, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer", boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>← Back to my plan</button>
+                  <button onClick={() => { const y = backToPlanY; pendingTab = "next"; setBackToPlanY(null); setActiveReport("gold"); setTimeout(() => { try { window.scrollTo({ top: y }); } catch (e) { /* ignore */ } }, 300); }} style={{ minHeight: 48, padding: "0 22px", borderRadius: 999, border: "none", background: GOLD_GRAD, color: DARK, fontSize: 15, fontWeight: 700, fontFamily: "Georgia, serif", cursor: "pointer", boxShadow: "0 8px 24px rgba(0,0,0,0.45)" }}>← Back to The Gold Nugget</button>
                 </div>
               )}
 
