@@ -899,7 +899,15 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
       comments_in_file: (parsedData["Comments"] || []).length,
       comments_under_8_words: (parsedData["Comments"] || []).filter((x) => (x.Message || x.message || x.Comment || "").trim().split(/\s+/).filter(Boolean).length < 8).length,
       last_post: lastPost ? agoText(lastPost) : "no posts found",
-      usual_pace: every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell",
+      usual_pace: (() => {
+        // Busy posters: describe the recent rate ("about 4 posts a week"), not a rounded "every week".
+        const perWeekRecent = in90.length / (90 / 7);
+        const perWeekAll = shares.length > 1 && spanWeeks > 0 ? (shares.length - 1) / spanWeeks : 0;
+        const perWeek = in90.length >= 6 ? perWeekRecent : perWeekAll;
+        if (perWeek >= 1.5) return `about ${Math.round(perWeek)} posts a week`;
+        if (perWeek >= 0.75) return "about one post a week";
+        return every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell";
+      })(),
       total_posts_in_file: shares.length,
     };
   }
