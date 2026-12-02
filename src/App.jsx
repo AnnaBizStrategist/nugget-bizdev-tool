@@ -899,7 +899,15 @@ function prepareData(parsedData, fileKeys, ownName = "", icpData = null) {
       comments_in_file: (parsedData["Comments"] || []).length,
       comments_under_8_words: (parsedData["Comments"] || []).filter((x) => (x.Message || x.message || x.Comment || "").trim().split(/\s+/).filter(Boolean).length < 8).length,
       last_post: lastPost ? agoText(lastPost) : "no posts found",
-      usual_pace: every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell",
+      usual_pace: (() => {
+        // Busy posters: describe the recent rate ("about 4 posts a week"), not a rounded "every week".
+        const perWeekRecent = in90.length / (90 / 7);
+        const perWeekAll = shares.length > 1 && spanWeeks > 0 ? (shares.length - 1) / spanWeeks : 0;
+        const perWeek = in90.length >= 6 ? perWeekRecent : perWeekAll;
+        if (perWeek >= 1.5) return `about ${Math.round(perWeek)} posts a week`;
+        if (perWeek >= 0.75) return "about one post a week";
+        return every ? `about one post every ${every === 1 ? "week" : `${every} weeks`}` : "not enough posts to tell";
+      })(),
       total_posts_in_file: shares.length,
     };
   }
@@ -1123,7 +1131,7 @@ function ReportContent({ text, onOpenReport }) {
         const stepForChip = lastStep;
         const restText = chip ? chip[2].charAt(0).toUpperCase() + chip[2].slice(1) : "";
         if (target) return (
-          <div key={i} style={{ margin: "4px 0 10px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+          <div key={i} style={{ margin: "14px 0 18px 36px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
             <button className="no-print" onClick={() => { if (onOpenReport) { pendingTab = "next"; pendingFocus = `${stepForChip} ${restText}`; onOpenReport(target.id, { fromPlan: true }); try { window.scrollTo({ top: 0 }); } catch (e) { /* ignore */ } } }} style={{ minHeight: 34, padding: "0 14px", borderRadius: 999, border: `1px solid ${BLUE_BRIGHT}`, background: BLUE_BRIGHT + "1f", color: BLUE_LIGHT, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>From {target.name} →</button>
             <span style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: inlineMd(restText) }} />
           </div>
