@@ -39,6 +39,24 @@ async function getRawBody(req) {
   return Buffer.concat(chunks);
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Reads the "Gift a Nugget" checkout's custom fields (Recipient's name,
+// Recipient's email, A note for their gift card). Matched on the field's
+// key or label, so small wording changes in Stripe don't break it.
+function readGiftFields(session) {
+  const out = { name: "", email: "", note: "" };
+  for (const field of session.custom_fields || []) {
+    const id = `${field.key || ""} ${field.label?.custom || ""}`.toLowerCase();
+    const value = (field.text?.value || "").trim();
+    if (!value) continue;
+    if (id.includes("email")) out.email = value.toLowerCase();
+    else if (id.includes("note")) out.note = value;
+    else if (id.includes("name")) out.name = value;
+  }
+  return out;
+}
+
 // Given a Stripe Price ID (e.g. "price_1U04x..."), find which of our tiers
 // (explorer/connector/closer) it belongs to.
 function findTierByPriceId(priceId) {
@@ -82,7 +100,9 @@ export default async function handler(req, res) {
       console.error("Checkout session has no email attached:", session.id);
       return res.status(400).json({ error: "No email on checkout session" });
     }
-    const email = rawEmail.trim().toLowerCase();
+    const buyerEmail = rawEmail.trim().toLowerCase();
+    let email = buyerEmail;
+    let recipientName = null;
 
     // Find which price was actually purchased.
     const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
@@ -92,6 +112,26 @@ export default async function handler(req, res) {
     if (!tier) {
       console.error("Checkout used an unrecognized price:", priceId);
       return res.status(400).json({ error: "Unrecognized price ID" });
+    }
+
+    // Gift purchase: the credit goes to the recipient, not the buyer. If the
+    // recipient's email is missing or mistyped, keep the credit on the
+    // buyer's account so nothing is lost; Anna can move it by hand.
+    if (tier.isGift) {
+      const gift = readGiftFields(session);
+      if (EMAIL_RE.test(gift.email)) {
+        email = gift.email;
+        recipientName = gift.name || null;
+      } else {
+        console.error("Gift checkout without a valid recipient email; credit kept on buyer:", session.id, gift.email);
+      }
+      console.log("Gift a Nugget:", {
+        session: session.id,
+        from: session.customer_details?.name || buyerEmail,
+        to: email,
+        recipientName: gift.name,
+        note: gift.note,
+      });
     }
 
     // Find or create the user. Should almost always already exist (everyone
@@ -110,6 +150,7 @@ export default async function handler(req, res) {
         .from("users")
         .insert({
           email,
+          ...(recipientName ? { name: recipientName } : {}),
           signup_date: new Date().toISOString().slice(0, 10),
           founder_pricing_locked: false,
         })
@@ -128,7 +169,7 @@ export default async function handler(req, res) {
       .from("credit_batches")
       .insert({
         user_id: user.id,
-        tier_name: tier.key,
+        tier_name: tier.dbTierName || tier.key,
         credits_granted: tier.credits,
         credits_remaining: tier.credits,
         includes_gn: tier.includesGN,
@@ -143,7 +184,7 @@ export default async function handler(req, res) {
     // Lock in founder pricing forever, but only the first time, and only if
     // this purchase happened before the cutoff.
     const today = purchaseDate.toISOString().slice(0, 10);
-    if (!user.founder_pricing_locked && today < FOUNDER_CUTOFF_DATE) {
+    if (!tier.isGift && !user.founder_pricing_locked && today < FOUNDER_CUTOFF_DATE) {
       const { error: lockError } = await supabaseAdmin
         .from("users")
         .update({ founder_pricing_locked: true })

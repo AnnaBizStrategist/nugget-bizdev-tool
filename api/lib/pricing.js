@@ -38,6 +38,21 @@ export const TIERS = {
     includesGN: true,
     stripePriceId: "price_1UAirZJs9mPzeO99UevEYz5v",
   },
+  // "Gift a Nugget" (holiday 2026): its own Stripe product and Payment Link.
+  // Buys one full run, Gold Nugget included, for someone else. The webhook
+  // puts the credit on the RECIPIENT's account (from the checkout's custom
+  // fields). Stored in credit_batches as tier "explorer" with includes_gn
+  // true, the same as Stanley's gift to Jezica, so no database change.
+  gift: {
+    name: "Gift a Nugget",
+    credits: 1,
+    pricePerReport: 79,
+    totalPrice: 79,
+    includesGN: true,
+    stripePriceId: "price_1UioJ7Js9mPzeO99karIyb0k",
+    dbTierName: "explorer",
+    isGift: true,
+  },
   rainmaker: {
     name: "Rainmaker",
     credits: 12,
@@ -51,7 +66,7 @@ export const TIERS = {
 // Tiers a user can actually buy today (Rainmaker is reserved for later).
 export function getPurchasableTiers() {
   return Object.entries(TIERS)
-    .filter(([, tier]) => !tier.notSoldYet)
+    .filter(([, tier]) => !tier.notSoldYet && !tier.isGift)
     .map(([key, tier]) => ({ key, ...tier }));
 }
 
