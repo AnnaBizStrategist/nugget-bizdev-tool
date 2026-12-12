@@ -41,7 +41,10 @@
     .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245,200,66,.25); }
     .muted { color: var(--muted); font-size: 14px; }
 
-    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 64px 48px 16px; }
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: stretch; padding: 64px 48px 16px; }
+    .hero-text { display: flex; flex-direction: column; padding-top: 28px; }
+    .hero-buy { margin-top: auto; padding-top: 28px; }
+    .h1-second { display: block; margin-top: .3em; }
     .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--goldtext); margin-bottom: 14px; }
     h1 { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 44px; line-height: 1.12; letter-spacing: -.5px; margin-bottom: 18px; }
     .hl { background: var(--gold); color: #0d2d6b; padding: 0 8px; border-radius: 6px; }
@@ -86,6 +89,8 @@
       .hero, .preview, .inside, .faq { grid-template-columns: 1fr; }
       .steps { grid-template-columns: 1fr; }
       .hero { padding: 40px 22px 0; gap: 32px; }
+      .hero-text { padding-top: 0; }
+      .hero-buy { padding-top: 4px; }
       section { padding: 56px 22px 0; }
       h1 { font-size: 34px; }
       h2 { font-size: 24px; }
@@ -108,15 +113,17 @@
 
   <main>
     <div class="hero">
-      <div>
+      <div class="hero-text">
         <div class="eyebrow">THE HOLIDAY GIFT · UNTIL DECEMBER 31</div>
-        <h1>Give someone their next <span class="hl">Client.</span><br>Already wrapped.</h1>
+        <h1>Give someone their next <span class="hl">Client.</span><span class="h1-second">Already wrapped.</span></h1>
         <p class="lead">A full run of Nugget, Gold Nugget included, for the Founder, coach or consultant who'd rather skip the cold outreach. Nugget goes through their own LinkedIn network and tells them who to talk to, and what to say first.</p>
+        <div class="hero-buy">
         <div class="price">
           <span class="n">$79 <small>USD</small></span>
           <a class="btn" href="https://buy.stripe.com/8x2dRaf7f3uue9t6wV6kg0j" target="_blank" rel="noopener noreferrer">Send one their way →</a>
         </div>
         <p class="muted">Gift wrap included. No tape, no hunting for the right-sized box, no wrestling the bow off last year's present.</p>
+        </div>
       </div>
       <img src="/gift-assets/snow-globe.jpg" width="900" height="1350" alt="A Nugget gift card inside a snow globe" />
     </div>
