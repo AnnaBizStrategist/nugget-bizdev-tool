@@ -946,6 +946,8 @@ function IntroBlock({ reportId }) {
 // ── Report content renderer ───────────────────────────────────────────────────
 const GOLD = "#f5c842";
 const GOLD_GRAD = "linear-gradient(135deg, #C9A84C, #f5c842)";
+// Gift a Nugget holiday banner and pricing card switch themselves off on Jan 1, 2027 (Pacific).
+const GIFT_ON = Date.now() < Date.parse("2027-01-01T00:00:00-08:00");
 
 // Calendar helpers (2.0): a block on the user's OWN calendar. Google opens prefilled;
 // Outlook/Apple get an .ics download. Nobody else is invited.
@@ -2429,11 +2431,14 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                    .header-nav-links { display: none !important; }
           .status-pill { font-size: 11px !important; padding: 5px 9px !important; }
           .hide-on-mobile { display: none !important; }
+          .gift-price-card, .gift-price-row { flex-direction: column !important; align-items: flex-start !important; }
+          .gift-banner { font-size: 13px !important; }
         }
       `}</style>
 
             {/* ── Header ── */}
-      <header className="site-header" style={{ borderBottom: `1px solid ${BORDER}`, padding: "16px 40px", display: "flex", alignItems: "center", background: DARK_CARD, position: "sticky", top: 0, zIndex: 100 }}>
+      <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 100 }}>
+      <header className="site-header" style={{ borderBottom: `1px solid ${BORDER}`, padding: "16px 40px", display: "flex", alignItems: "center", background: DARK_CARD }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <div style={{ fontSize: 24, fontFamily: "Georgia, serif", fontWeight: 700, letterSpacing: "-0.5px", background: `linear-gradient(90deg, ${BLUE_BRIGHT}, ${BLUE_LIGHT})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", whiteSpace: "nowrap" }}>Nugget<span style={{ fontSize: 13, verticalAlign: "super", marginLeft: 1 }}>™</span></div>
           <div className="header-divider" style={{ width: 1, height: 28, background: BORDER, flexShrink: 0 }} />
@@ -2466,6 +2471,13 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
           )}
         </nav>
       </header>
+      {step === "upload" && GIFT_ON && (
+        <a href="/gift" className="gift-banner" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "9px 16px", background: "linear-gradient(90deg, #C9A84C, #f5c842)", color: "#1a1406", fontSize: 14, fontWeight: 600, textAlign: "center", textDecoration: "none" }}>
+          <span>🎁 This holiday, give the gift of warm outreach.</span>
+          <span style={{ color: "#0d2d6b", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 3 }}>Wrap one up →</span>
+        </a>
+      )}
+      </div>
 
       <main style={{ maxWidth: 980, margin: "0 auto", padding: "0 24px 80px" }}>
 
@@ -3072,6 +3084,24 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                     </div>
 
                   </div>
+                  {GIFT_ON && (
+                    <div className="gift-price-card" style={{ display: "flex", gap: 26, alignItems: "center", maxWidth: 1040, margin: "20px auto 0", background: `linear-gradient(160deg, #1a1200 0%, ${DARK_CARD} 100%)`, border: "1px solid #C9A84C", borderRadius: 16, padding: "22px 26px", textAlign: "left" }}>
+                      <img src="/gift-assets/gift-card.jpg" alt="Nugget gift card" style={{ width: 150, height: 150, borderRadius: 10, flexShrink: 0, boxShadow: "0 8px 24px rgba(0,0,0,0.55)" }} />
+                      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 18, alignSelf: "stretch" }}>
+                        <div className="gift-price-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", color: "#f2c14e" }}>GIFT A NUGGET</span>
+                            <span style={{ fontFamily: "Georgia, serif", fontSize: 30, fontWeight: 700, lineHeight: 1, color: WHITE }}>$79 <span style={{ fontSize: 14, color: MUTED, fontFamily: "'DM Sans', sans-serif" }}>USD</span></span>
+                          </div>
+                          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#1a1406", background: "#f2b84b", padding: "4px 10px", borderRadius: 4, whiteSpace: "nowrap" }}>HOLIDAY · UNTIL DEC 31</span>
+                        </div>
+                        <div className="gift-price-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20 }}>
+                          <span style={{ fontSize: 15, color: "#c9dcf3", lineHeight: 1.6, maxWidth: 460 }}>A full run for someone else, with the Gold Nugget thrown in as a holiday bonus. Gift wrap included.</span>
+                          <a href="/gift" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 48, padding: "0 26px", borderRadius: 10, background: GOLD_GRAD, color: "#1a1406", fontSize: 15.5, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>Wrap one up →</a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <p style={{ fontSize: 12, color: MUTED, marginTop: 20 }}>Credits expire 18 months from purchase. No subscription, no auto-renewal.</p>
                                     <p style={{ fontSize: 12, color: MUTED, marginTop: 6 }}>Each report generates once per run. It's saved in this browser, never on our servers. Save a PDF for a permanent copy.</p>
                 </div>
