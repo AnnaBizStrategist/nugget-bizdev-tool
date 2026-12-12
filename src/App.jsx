@@ -2388,7 +2388,7 @@ const submitICP = () => {
   return (
     <div style={{ minHeight: "100vh", background: DARK, fontFamily: "'DM Sans', -apple-system, sans-serif", color: WHITE }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@800&display=swap');
         html, body { margin: 0; padding: 0; background: #0a1628; overflow-x: hidden; }
         input { outline: none !important; }
         input::placeholder { color: #4a6a8a; }
@@ -2431,7 +2431,8 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                    .header-nav-links { display: none !important; }
           .status-pill { font-size: 11px !important; padding: 5px 9px !important; }
           .hide-on-mobile { display: none !important; }
-          .gift-price-card, .gift-price-row { flex-direction: column !important; align-items: flex-start !important; }
+          .gift-feature { grid-template-columns: 1fr !important; gap: 26px !important; padding: 24px !important; }
+          .gift-feature-h { font-size: 28px !important; }
           .gift-banner { font-size: 13px !important; }
         }
       `}</style>
@@ -3085,20 +3086,22 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
 
                   </div>
                   {GIFT_ON && (
-                    <div className="gift-price-card" style={{ display: "flex", gap: 26, alignItems: "center", maxWidth: 1040, margin: "20px auto 0", background: `linear-gradient(160deg, #1a1200 0%, ${DARK_CARD} 100%)`, border: "1px solid #C9A84C", borderRadius: 16, padding: "22px 26px", textAlign: "left" }}>
-                      <img src="/gift-assets/gift-card.jpg" alt="Nugget gift card" style={{ width: 150, height: 150, borderRadius: 10, flexShrink: 0, boxShadow: "0 8px 24px rgba(0,0,0,0.55)" }} />
-                      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 18, alignSelf: "stretch" }}>
-                        <div className="gift-price-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", color: "#f2c14e" }}>GIFT A NUGGET</span>
-                            <span style={{ fontFamily: "Georgia, serif", fontSize: 30, fontWeight: 700, lineHeight: 1, color: WHITE }}>$79 <span style={{ fontSize: 14, color: MUTED, fontFamily: "'DM Sans', sans-serif" }}>USD</span></span>
-                          </div>
-                          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#1a1406", background: "#f2b84b", padding: "4px 10px", borderRadius: 4, whiteSpace: "nowrap" }}>HOLIDAY · UNTIL DEC 31</span>
+                    <div className="gift-feature" style={{ display: "grid", gridTemplateColumns: "0.85fr 1.15fr", gap: 44, alignItems: "center", maxWidth: 1040, margin: "48px auto 0", background: `linear-gradient(160deg, #1a1200 0%, ${DARK_CARD} 70%)`, border: "1px solid #C9A84C", borderRadius: 20, padding: "40px 44px", textAlign: "left", boxShadow: "0 0 60px rgba(245,200,66,0.08)" }}>
+                      <a href="/gift" style={{ display: "block" }}>
+                        <img src="/gift-assets/gift-card.jpg" alt="You've been gifted a Nugget gift card" style={{ width: "100%", height: "auto", display: "block", borderRadius: 14, boxShadow: "0 16px 44px rgba(0,0,0,0.6)" }} />
+                      </a>
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        <span style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: "#1a1406", background: "#f2b84b", padding: "4px 10px", borderRadius: 4, marginBottom: 18 }}>THE HOLIDAY GIFT · UNTIL DEC 31</span>
+                        <h2 className="gift-feature-h" style={{ fontFamily: "Montserrat, 'DM Sans', sans-serif", fontWeight: 800, fontSize: 36, lineHeight: 1.15, letterSpacing: "-0.4px", color: WHITE, marginBottom: 18 }}>
+                          Give someone their next <span style={{ background: "#f5c842", color: "#0d2d6b", padding: "0 7px", borderRadius: 6 }}>Client.</span>
+                          <span style={{ display: "block", marginTop: "0.25em" }}>Already wrapped.</span>
+                        </h2>
+                        <p style={{ fontSize: 16, color: "#c9dcf3", lineHeight: 1.65, marginBottom: 26 }}>Gift a Nugget: a full run, with the Gold Nugget thrown in as a holiday bonus. For your Clients, referral partners, friends going solo, or yourself.</p>
+                        <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap", marginBottom: 12 }}>
+                          <span style={{ fontFamily: "Georgia, serif", fontSize: 34, fontWeight: 700, color: WHITE, lineHeight: 1 }}>$79 <span style={{ fontSize: 14, color: MUTED, fontFamily: "'DM Sans', sans-serif" }}>USD</span></span>
+                          <a href="/gift" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, padding: "0 28px", borderRadius: 10, background: GOLD_GRAD, color: "#1a1406", fontSize: 16, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>Start gifting →</a>
                         </div>
-                        <div className="gift-price-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20 }}>
-                          <span style={{ fontSize: 15, color: "#c9dcf3", lineHeight: 1.6, maxWidth: 460 }}>A full run for someone else, with the Gold Nugget thrown in as a holiday bonus. Gift wrap included.</span>
-                          <a href="/gift" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 48, padding: "0 26px", borderRadius: 10, background: GOLD_GRAD, color: "#1a1406", fontSize: 15.5, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>Wrap one up →</a>
-                        </div>
+                        <span style={{ fontSize: 13.5, color: MUTED }}>Gift wrap included. No tape required.</span>
                       </div>
                     </div>
                   )}
