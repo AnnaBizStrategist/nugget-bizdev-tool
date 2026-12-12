@@ -2389,7 +2389,7 @@ const submitICP = () => {
     <div style={{ minHeight: "100vh", background: DARK, fontFamily: "'DM Sans', -apple-system, sans-serif", color: WHITE }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@800&display=swap');
-        html, body { margin: 0; padding: 0; background: #0a1628; overflow-x: hidden; }
+        html, body { margin: 0; padding: 0; background: #0a1628; overflow-x: clip; }
         input { outline: none !important; }
         input::placeholder { color: #4a6a8a; }
         ::-webkit-scrollbar { width: 6px; }
@@ -2458,6 +2458,7 @@ header, footer, nav, .no-print, .print-hide-sidebar { display: none !important; 
                 <a style={{ fontSize: 13, color: MUTED, fontWeight: 600, cursor: "pointer", textDecoration: "none" }} onClick={() => { const el = document.getElementById("how-it-works"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}>How It Works</a>
                 <a style={{ fontSize: 13, color: MUTED, fontWeight: 600, cursor: "pointer", textDecoration: "none" }} onClick={() => { const el = document.getElementById("pricing-section"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}>Pricing</a>
                 <a style={{ fontSize: 13, color: MUTED, fontWeight: 600, cursor: "pointer", textDecoration: "none" }} onClick={() => { const el = document.getElementById("about"); if (el) el.scrollIntoView({ behavior: "smooth" }); }}>About</a>
+                {GIFT_ON && <a href="/gift" style={{ fontSize: 13, color: "#f5c842", fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>🎁 Gift a Nugget</a>}
               </div>
                             <a href="/?start=flow" className="hide-on-mobile" style={{ fontSize: 13, color: BLUE_LIGHT, fontWeight: 600, textDecoration: "none", marginRight: 14, whiteSpace: "nowrap" }}>See my saved reports</a>
 <a href="/?start=flow" style={{ padding: "7px 16px", borderRadius: 8, border: `1px solid ${BORDER}`, background: "transparent", color: WHITE, fontSize: 13, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Log in</a>
